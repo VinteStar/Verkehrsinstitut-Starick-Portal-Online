@@ -65,12 +65,13 @@ const ORTE=["Forst","Cottbus"];
 const konfiguriert=!SUPABASE_URL.startsWith("HIER")&&!SUPABASE_KEY.startsWith("HIER");
 const sb=konfiguriert?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 const kamVonMail=/type=(signup|email_change|recovery)/.test(location.hash);
-let me=null,P=[],K=[],T=[],tab="schueler",selS=null,calM=new Date(),err="",ok="",hinweis="",pendingMail=null,regMode=0,lade=true;
+let me=null,P=[],K=[],T=[],V=[],A=[],B=[],neu=null,tab="schueler",selS=null,calM=new Date(),err="",ok="",hinweis="",pendingMail=null,regMode=0,lade=true;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dDE=i=>i?i.split("-").reverse().join("."):"";
 const hh=c=>String(c.zeit||"").slice(0,5);
-const isSchule=u=>u&&u.rolle!=="schueler";
+const isSchule=u=>u&&(u.rolle==="haupt"||u.rolle==="unter");
+const isTeam=u=>u&&u.rolle!=="schueler";
 const chips=(name,arr=[])=>KLASSEN.map(k=>`<label class="chk"><input type="checkbox" name="${name}" value="${k}" ${arr.includes(k)?"checked":""}>${k}</label>`).join("");
 const checked=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(e=>e.value);
 const getP=id=>P.find(u=>u.id===id);
@@ -95,14 +96,15 @@ async function start(session){
   if(!session){me=null;P=[];K=[];T=[];return render()}
   const {data,error}=await sb.from("profiles").select("*").eq("id",session.user.id).single();
   if(error||!data){err="Dein Profil konnte nicht geladen werden. Bitte melde dich erneut an.";await sb.auth.signOut();return render()}
-  me=data;tab="schueler";selS=null;pendingMail=null;err="";ok="";
+  me=data;tab=data.rolle==="mitarbeiter"?"ver":"schueler";selS=null;pendingMail=null;err="";ok="";
   hinweis=kamVonMail?"Danke, deine E-Mail-Adresse ist bestätigt.":"";
   await laden()}
 async function laden(){
   const q=[sb.from("kurse").select("*").order("datum").order("zeit"),sb.from("teilnahmen").select("*")];
+  if(isTeam(me))q.push(sb.from("veranstaltungen").select("*").order("datum"),sb.from("autos").select("*").order("name"),sb.from("auto_buchungen").select("*").order("datum").order("von"));
   if(isSchule(me))q.push(sb.from("profiles").select("*").order("nachname"));
   const r=await Promise.all(q);const bad=r.find(x=>x.error);if(bad)err=msg(bad.error);
-  K=r[0].data||[];T=r[1].data||[];P=r[2]?(r[2].data||[]):[me];
+  K=r[0].data||[];T=r[1].data||[];if(isTeam(me)){V=r[2].data||[];A=r[3].data||[];B=r[4].data||[]}P=isSchule(me)?(r[r.length-1].data||[]):[me];
   const m=getP(me.id);if(m)me=m;render()}
 async function aktion(p){const {error}=await p;err=error?msg(error):"";await laden()}
 if(konfiguriert)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
@@ -112,7 +114,7 @@ if(konfiguriert)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
   else if(ev==="INITIAL_SESSION")render()},0)});
 
 /* ---- Anmeldung / Registrierung ---- */
-async function login(){const e=$("#le").value.trim(),p=$("#lp").value;err="";ok="";
+async function login(){let e=$("#le").value.trim();const p=$("#lp").value;err="";ok="";if(e&&!e.includes("@"))e=e.toLowerCase()+"@mitarbeiter.verkehrsinstitut-starick.de";
   const {error}=await sb.auth.signInWithPassword({email:e,password:p});
   if(error){err=msg(error);if(/not confirmed/i.test(error.message))pendingMail=e;render()}}
 async function logout(){await sb.auth.signOut()}
@@ -138,7 +140,7 @@ function authView(reg){return `<div class="card" style="max-width:520px;margin:2
  <h3>Klassen, die du machen willst</h3><div class="grid">${chips("will")}</div>
  <label class="chk" style="margin-top:14px"><input type="checkbox" id="rd">Ich bin einverstanden, dass das Verkehrsinstitut Starick meine Daten zur Durchführung der Fahrausbildung speichert.</label>
  <button class="p" onclick="register()">Registrieren</button>`:
- `<label>E-Mail-Adresse</label><input id="le" type="email"><label>Passwort</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')login()">
+ `<label>E-Mail oder Benutzername</label><input id="le" autocapitalize="none"><label>Passwort</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')login()">
  <button class="p" onclick="login()">Anmelden</button>`}
  ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`}
 function pendingView(){return `<div class="card" style="max-width:520px;margin:20px auto"><h2>Bitte E-Mail-Adresse bestätigen</h2>
@@ -149,9 +151,9 @@ const configView=()=>`<div class="card"><h2>Einrichtung fehlt</h2><p>Bitte trage
 
 /* ---- Fahrschule ---- */
 function schoolView(){
- const t=[["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["daten","Daten sichern"],["konten","Unteraccounts"]]:[]),["konto","Mein Konto"]];
- return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';ok='';hinweis='';render()">${l}</button>`).join("")}</nav>`+
- (tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="konto"?kontoView():tab==="daten"?datenView():accountView())}
+ const t=[["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["auto","Autokalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["konto","Mein Konto"]];
+ return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';ok='';hinweis='';neu=null;render()">${l}</button>`).join("")}</nav>`+
+ (tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="auto"?autoView():maView())}
 function studentList(){const l=P.filter(u=>u.rolle==="schueler");
  return `<div class="card"><h2>Fahrschüler (${l.length})</h2>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>E-Mail</th><th>Klassen</th><th>Theorie-Stand</th><th></th></tr>
  ${l.map(u=>`<tr><td>${esc(u.vorname)} ${esc(u.nachname)}</td><td>${esc(u.email)}</td><td>${esc(u.will.join(", "))}</td><td>${bar(progress(u))}</td><td><button class="s" onclick="selS='${u.id}';render()">Öffnen</button></td></tr>`).join("")}</table></div>`:`<p class="mut">Noch keine Fahrschüler. Sie registrieren sich über den QR-Code in der Fahrschule.</p>`}</div>`}
@@ -178,10 +180,10 @@ function courseView(){
  ${T.filter(x=>x.kurs_id===c.id).map(x=>{const u=getP(x.user_id);return u?`<div class="chk"><input type="checkbox" ${x.anwesend?"checked":""} onchange="anw('${c.id}','${x.user_id}',this.checked)" aria-label="Anwesend"> ${esc(u.vorname)} ${esc(u.nachname)} <button class="s" onclick="rem('${c.id}','${x.user_id}')">Entfernen</button></div>`:""}).join("")}
  <div class="chk"><select id="z${c.id}" style="max-width:260px"><option value="">Fahrschüler zuordnen …</option>${stu.filter(u=>!T.some(x=>x.kurs_id===c.id&&x.user_id===u.id)).map(u=>`<option value="${u.id}">${esc(u.vorname)} ${esc(u.nachname)}</option>`).join("")}</select><button class="s" onclick="zuord('${c.id}')">Zuordnen</button></div></div>`).join(""):'<p class="mut">Noch keine Kurse eingetragen.</p>'}</div>`}
 function fillT(){const k=$("#ck").value;$("#ct").innerHTML=(THEMEN[k]||[]).map(t=>`<option>${esc(t)}</option>`).join("")}
-function cal(){const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+function cal(ev=K.map(c=>({datum:c.datum,t:hh(c)+" "+c.klasse}))){const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
  let h=["Mo","Di","Mi","Do","Fr","Sa","So"].map(d=>`<div class="h">${d}</div>`).join("")+"<div></div>".repeat(first);
  for(let d=1;d<=days;d++){const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-  h+=`<div>${d}${K.filter(c=>c.datum===iso).map(c=>`<b title="${esc(c.klasse+" "+c.thema)}">${esc(hh(c))} ${esc(c.klasse)}</b>`).join("")}</div>`}
+  h+=`<div>${d}${ev.filter(c=>c.datum===iso).map(c=>`<b title="${esc(c.t)}">${esc(c.t)}</b>`).join("")}</div>`}
  return `<div class="cal">${h}</div>`}
 async function addKurs(){const c={klasse:$("#ck").value,thema:$("#ct").value,datum:$("#cd").value,zeit:$("#cz").value,art:$("#ca").value};
  c.ort=c.art==="online"?null:$("#co").value;
@@ -192,19 +194,47 @@ async function zuord(id){const v=$("#z"+id).value;if(v)await aktion(sb.from("tei
 async function rem(id,u){await aktion(sb.from("teilnahmen").delete().match({kurs_id:id,user_id:u}))}
 async function anw(id,u,v){await aktion(sb.from("teilnahmen").update({anwesend:v}).match({kurs_id:id,user_id:u}))}
 
-/* ---- Unteraccounts ---- */
-function accountView(){const l=P.filter(u=>u.rolle==="unter");
- return `<div class="card"><h2>Mitarbeiter zum Unteraccount ernennen</h2>
- <p class="mut">Der Mitarbeiter registriert sich zuerst ganz normal auf der Seite und bestätigt seine E-Mail-Adresse. Danach trägst du hier dieselbe E-Mail-Adresse ein.</p>
- <label>E-Mail-Adresse des Mitarbeiters</label><input id="ae" type="email">
- <button class="p" onclick="ernenne()">Zum Unteraccount ernennen</button>${err?`<p class="err" role="alert">${esc(err)}</p>`:""}</div>
- <div class="card"><h2>Unteraccounts (${l.length})</h2>${l.map(u=>`<div class="row" style="border-top:1px solid var(--line);padding:8px 0"><span>${esc(u.vorname)} ${esc(u.nachname)} · ${esc(u.email)}</span><button class="s" onclick="entziehe('${esc(u.email)}')">Zurück zu Fahrschüler</button></div>`).join("")||'<p class="mut">Noch keine Unteraccounts.</p>'}</div>`}
-async function ernenne(){const e=$("#ae").value.trim().toLowerCase();
- const u=P.find(x=>x.email.toLowerCase()===e);
- if(!u){err="Es gibt keinen registrierten Nutzer mit dieser E-Mail-Adresse.";return render()}
- if(u.rolle==="haupt"){err="Das ist der Hauptaccount.";return render()}
- await aktion(sb.rpc("rolle_setzen",{p_email:e,p_rolle:"unter"}))}
-async function entziehe(e){if(confirm("Dieser Nutzer verliert die Rechte der Fahrschule. Fortfahren?"))await aktion(sb.rpc("rolle_setzen",{p_email:e,p_rolle:"schueler"}))}
+/* ---- Mitarbeiter, Veranstaltungen, Autokalender ---- */
+const navM=()=>`<div><button class="s" onclick="calM.setMonth(calM.getMonth()-1);render()">‹</button> <b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b> <button class="s" onclick="calM.setMonth(calM.getMonth()+1);render()">›</button></div>`;
+const errp=()=>err?`<p class="err" role="alert">${esc(err)}</p>`:"";
+const nm=u=>`${u.vorname} ${u.nachname}`.trim();
+function teamView(){const t=[["ver","Veranstaltungen"],["auto","Autokalender"],["konto","Mein Konto"]];
+ return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';err='';ok='';hinweis='';render()">${l}</button>`).join("")}</nav>`+(tab==="ver"?veranstView():tab==="auto"?autoView():kontoView())}
+async function fn(body){const {data,error}=await sb.functions.invoke("mitarbeiter",{body});
+ if(error){let m=error.message;try{const j=await error.context.json();m=j.fehler||m}catch(e){}throw new Error(m)}
+ if(data&&data.fehler)throw new Error(data.fehler);return data}
+function maView(){const l=P.filter(u=>u.rolle==="mitarbeiter");
+ return errp()+`<div class="card"><h2>Mitarbeiter anlegen</h2><p class="mut">Nur der Name ist nötig. Benutzername und ein sechsstelliges Passwort werden automatisch erstellt.</p>
+ <div class="grid"><div><label>Name</label><input id="mn"></div><div><label>E-Mail (optional)</label><input id="mm" type="email"></div><div><label>Telefon (optional)</label><input id="mt" type="tel"></div></div>
+ <button class="p" onclick="addMa()">Mitarbeiter anlegen</button></div>`+
+ (neu?`<div class="card" style="border:2px solid var(--gelb)" role="status"><h2>Zugangsdaten für ${esc(neu.name)}</h2><p>Benutzername: <b>${esc(neu.benutzername)}</b><br>Passwort: <b>${esc(neu.passwort)}</b></p><p class="mut">Das Passwort wird nur jetzt angezeigt. Bitte dem Mitarbeiter geben. Er soll es in den nächsten Tagen unter „Mein Konto“ ändern.</p></div>`:"")+
+ `<div class="card"><h2>Mitarbeiter (${l.length})</h2>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>Benutzername</th><th>E-Mail</th><th>Telefon</th><th></th></tr>${l.map(u=>`<tr><td>${esc(nm(u))}</td><td>${esc(u.benutzername)}</td><td>${esc(u.kontakt_email||"")}</td><td>${esc(u.telefon||"")}</td><td><button class="s" onclick="pwNeu('${u.id}')">Neues Passwort</button> <button class="s" onclick="delMa('${u.id}')">Löschen</button></td></tr>`).join("")}</table></div>`:'<p class="mut">Noch keine Mitarbeiter.</p>'}</div>`}
+async function addMa(){const name=$("#mn").value.trim();if(!name){err="Bitte einen Namen eingeben.";return render()}
+ try{neu=await fn({aktion:"anlegen",name,email:$("#mm").value.trim(),telefon:$("#mt").value.trim()});neu.name=name;err=""}catch(e){err=msg(e);neu=null}await laden()}
+async function pwNeu(id){if(!confirm("Neues sechsstelliges Passwort erstellen? Das alte Passwort gilt dann nicht mehr."))return;
+ try{neu=await fn({aktion:"passwort",id});neu.name=nm(getP(id));err=""}catch(e){err=msg(e);neu=null}await laden()}
+async function delMa(id){if(!confirm("Mitarbeiter-Account wirklich löschen?"))return;
+ try{await fn({aktion:"loeschen",id});err="";neu=null}catch(e){err=msg(e)}await laden()}
+function veranstView(){const adm=me.rolle==="haupt",l=V.filter(v=>v.datum>=heute());
+ return errp()+(adm?`<div class="card"><h2>Neue Veranstaltung</h2><div class="grid"><div><label>Titel</label><input id="vt"></div><div><label>Datum</label><input id="vd" type="date"></div><div><label>Uhrzeit (optional)</label><input id="vz" type="time"></div><div><label>Ort (optional)</label><input id="vo"></div></div><button class="p" onclick="addVer()">Speichern</button></div>`:"")+
+ `<div class="card"><div class="row"><h2>Kalender</h2>${navM()}</div>${cal(V.map(v=>({datum:v.datum,t:(v.zeit?v.zeit.slice(0,5)+" ":"")+v.titel})))}</div>
+ <div class="card"><h2>Kommende Veranstaltungen</h2>${l.length?l.map(v=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(v.titel)}</b><br><span class="mut">${dDE(v.datum)}${v.zeit?", "+esc(v.zeit.slice(0,5))+" Uhr":""}${v.ort?" · "+esc(v.ort):""}</span></span>${adm?`<button class="s" onclick="delVer('${v.id}')">Löschen</button>`:""}</div>`).join(""):'<p class="mut">Keine Veranstaltungen eingetragen.</p>'}</div>`}
+async function addVer(){const v={titel:$("#vt").value.trim(),datum:$("#vd").value,zeit:$("#vz").value||null,ort:$("#vo").value.trim()||null};
+ if(!v.titel||!v.datum){err="Bitte Titel und Datum angeben.";return render()}await aktion(sb.from("veranstaltungen").insert(v))}
+async function delVer(id){if(confirm("Veranstaltung löschen?"))await aktion(sb.from("veranstaltungen").delete().eq("id",id))}
+function autoView(){const adm=me.rolle==="haupt",aN=id=>(A.find(a=>a.id===id)||{}).name||"?",l=B.filter(b=>b.datum>=heute());
+ return errp()+(adm?`<div class="card"><h2>Auto hinzufügen</h2><div class="grid"><div><label>Name / Modell</label><input id="an"></div><div><label>Kennzeichen (optional)</label><input id="ak"></div></div><button class="p" onclick="addAuto()">Auto speichern</button>${A.map(a=>`<div class="row" style="padding:6px 0"><span>${esc(a.name)} ${esc(a.kennzeichen||"")}</span><button class="s" onclick="delAuto('${a.id}')">Löschen</button></div>`).join("")}</div>`:"")+
+ `<div class="card"><h2>Auto eintragen</h2>${A.length?`<div class="grid"><div><label>Auto</label><select id="ba">${A.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></div><div><label>Datum</label><input id="bd" type="date"></div><div><label>Von</label><input id="bv" type="time"></div><div><label>Bis</label><input id="bb" type="time"></div><div><label>Zweck (optional)</label><input id="bz"></div></div><button class="p" onclick="buche()">Eintragen</button>`:'<p class="mut">Es sind noch keine Autos angelegt.</p>'}</div>
+ <div class="card"><div class="row"><h2>Autokalender</h2>${navM()}</div>${cal(B.map(b=>({datum:b.datum,t:b.von.slice(0,5)+" "+aN(b.auto_id)})))}</div>
+ <div class="card"><h2>Kommende Buchungen</h2>${l.length?l.map(b=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(aN(b.auto_id))}</b> · ${dDE(b.datum)}, ${esc(b.von.slice(0,5))}–${esc(b.bis.slice(0,5))} Uhr<br><span class="mut">${esc(b.wer)}${b.zweck?" · "+esc(b.zweck):""}</span></span>${adm||b.user_id===me.id?`<button class="s" onclick="delBuch('${b.id}')">Löschen</button>`:""}</div>`).join(""):'<p class="mut">Keine Buchungen.</p>'}</div>`}
+async function addAuto(){const a={name:$("#an").value.trim(),kennzeichen:$("#ak").value.trim()||null};if(!a.name){err="Bitte einen Namen eingeben.";return render()}await aktion(sb.from("autos").insert(a))}
+async function delAuto(id){if(confirm("Auto und alle Buchungen löschen?"))await aktion(sb.from("autos").delete().eq("id",id))}
+async function buche(){const b={auto_id:$("#ba").value,datum:$("#bd").value,von:$("#bv").value,bis:$("#bb").value,zweck:$("#bz").value.trim()||null,user_id:me.id,wer:nm(me)};
+ if(!b.datum||!b.von||!b.bis){err="Bitte Datum und Uhrzeiten angeben.";return render()}
+ if(b.bis<=b.von){err="Die Endzeit muss nach der Startzeit liegen.";return render()}
+ if(B.some(x=>x.auto_id===b.auto_id&&x.datum===b.datum&&x.von.slice(0,5)<b.bis&&x.bis.slice(0,5)>b.von)){err="Das Auto ist zu dieser Zeit schon belegt.";return render()}
+ await aktion(sb.from("auto_buchungen").insert(b))}
+async function delBuch(id){await aktion(sb.from("auto_buchungen").delete().eq("id",id))}
 
 /* ---- Daten sichern (Excel) ---- */
 function datenView(){return `<div class="card"><h2>Fahrschüler als Excel-Datei speichern</h2>
@@ -226,14 +256,14 @@ function csvKurse(){const rows=[["Fahrschüler","E-Mail","Klasse","Thema","Datum
 function kontoView(){const u=me;
  return `<div class="card"><h2>Mein Konto</h2>
  ${u.rolle==="schueler"?"":`<div class="grid"><div><label>Name des Accounts</label><input id="kv" value="${esc(u.vorname)}"></div></div>`}
- <label>E-Mail-Adresse (Login)</label><input id="ke" type="email" value="${esc(u.email)}">
+ ${u.rolle==="mitarbeiter"?`<label>Benutzername (Login)</label><p style="margin:0">${esc(u.benutzername)}</p>`:`<label>E-Mail-Adresse (Login)</label><input id="ke" type="email" value="${esc(u.email)}">`}
  <h3>Passwort ändern</h3><p class="mut" style="margin:0;font-size:.88rem">Leer lassen, wenn das Passwort gleich bleiben soll.</p>
  <label>Neues Passwort (mindestens 6 Zeichen)</label><input id="kn" type="password" autocomplete="new-password">
  <label>Neues Passwort wiederholen</label><input id="kw" type="password" autocomplete="new-password">
  <h3>Zur Bestätigung</h3><label>Aktuelles Passwort</label><input id="ka" type="password" autocomplete="current-password">
  <button class="p" onclick="saveKonto()">Änderungen speichern</button>
  ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`}
-async function saveKonto(){const e=$("#ke").value.trim(),n=$("#kn").value,w=$("#kw").value;ok="";err="";
+async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("#kn").value,w=$("#kw").value;ok="";err="";
  if(!$("#ka").value){err="Bitte das aktuelle Passwort eingeben.";return render()}
  if(!e||!e.includes("@")){err="Bitte eine gültige E-Mail-Adresse eingeben.";return render()}
  if(n||w){if(n.length<6){err="Das neue Passwort braucht mindestens 6 Zeichen.";return render()}
@@ -261,7 +291,7 @@ async function abm(id){await aktion(sb.from("teilnahmen").delete().match({kurs_i
 function render(){
  $("#out").hidden=!me;$("#who").textContent=me?`${me.vorname} ${me.nachname}`:"";
  const top=me&&hinweis?`<div class="card" role="status" style="border-color:var(--ok);color:var(--ok)">${esc(hinweis)}</div>`:"";
- $("#app").innerHTML=!konfiguriert?configView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+(isSchule(me)?schoolView():studentView());
+ $("#app").innerHTML=!konfiguriert?configView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+(isSchule(me)?schoolView():me.rolle==="mitarbeiter"?teamView():studentView());
  if($("#ct"))fillT()}
 render();
 </script>
