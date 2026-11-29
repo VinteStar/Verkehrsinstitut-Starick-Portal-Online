@@ -1,0 +1,181 @@
+TYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verkehrsinstitut Starick – Fahrschulportal</title>
+<style>
+:root{--bg:#f2f4f6;--card:#fff;--tx:#1b2430;--mut:#5d6b7a;--line:#d6dde4;--blau:#0a4d94;--gelb:#f3b800;--ok:#1d7a46;--rot:#b3261e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141a21;--card:#1d2630;--tx:#e8edf2;--mut:#9aa9b8;--line:#33414f;--blau:#6fb0ff;--gelb:#f3b800;--ok:#5fcf8f;--rot:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+header{background:var(--blau);color:#fff;border-bottom:4px solid var(--gelb);padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.15rem;margin:0;flex:1;min-width:220px}
+header small{display:block;font-weight:400;opacity:.85}
+header button{background:transparent;color:#fff;border:1px solid #fff9;border-radius:6px;padding:6px 12px;cursor:pointer}
+main{max-width:1000px;margin:0 auto;padding:20px}
+nav{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+nav button{background:var(--card);border:1px solid var(--line);padding:9px 16px;border-radius:6px;cursor:pointer;color:var(--tx);font:inherit}
+nav button.on{background:var(--blau);color:#fff;border-color:var(--blau)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
+h2{font-size:1.2rem;margin:0 0 12px}h3{font-size:1rem;margin:16px 0 8px}
+label{display:block;font-size:.88rem;color:var(--mut);margin:10px 0 3px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+button.p{background:var(--blau);color:#fff;border:0;border-radius:6px;padding:10px 18px;cursor:pointer;font:inherit;margin-top:14px}
+button.s{background:transparent;color:var(--blau);border:1px solid var(--blau);border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit;font-size:.88rem}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gelb);outline-offset:1px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.85rem;color:var(--mut);font-weight:600}
+.wrap{overflow-x:auto}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:.82rem;border:1px solid var(--line)}
+.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.off{color:var(--mut)}.tag.on{color:var(--blau);border-color:var(--blau)}
+.err{color:var(--rot);margin:8px 0 0}.mut{color:var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:.78rem}
+.cal div{background:var(--bg);min-height:58px;padding:3px;border-radius:4px;overflow:hidden}
+.cal .h{min-height:0;text-align:center;color:var(--mut);background:none}
+.cal b{display:block;background:var(--blau);color:#fff;border-radius:3px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.chk{display:flex;gap:8px;align-items:center;margin:4px 0}.chk input{width:auto}
+@media (max-width:600px){main{padding:12px}.cal div{min-height:44px;font-size:.7rem}}
+</style>
+</head>
+<body>
+<header><h1>Verkehrsinstitut Starick<small>Fahrschulportal · Forst (Lausitz)</small></h1><span id="who"></span><button id="out" hidden onclick="logout()">Abmelden</button></header>
+<main id="app"></main>
+<script>
+/* ===== KONFIGURATION – hier später anpassen ===== */
+// Theoriethemen je Führerscheinklasse (Platzhalter, bitte durch echte Themen ersetzen)
+const THEMEN = {
+  B:["Grundstoff 1","Grundstoff 2","Grundstoff 3","Grundstoff 4","Grundstoff 5","Grundstoff 6","Zusatzstoff B 1","Zusatzstoff B 2"],
+  A:["Grundstoff 1","Grundstoff 2","Grundstoff 3","Grundstoff 4","Grundstoff 5","Grundstoff 6","Zusatzstoff A 1","Zusatzstoff A 2"],
+  AM:["Grundstoff 1","Grundstoff 2","Grundstoff 3","Grundstoff 4","Grundstoff 5","Grundstoff 6"],
+  BE:["Zusatzstoff BE 1"],C:["Zusatzstoff C 1","Zusatzstoff C 2"],CE:["Zusatzstoff CE 1"]
+};
+const KLASSEN = Object.keys(THEMEN);
+const ORTE = ["Forst","Cottbus"];
+/* ================================================= */
+const KEY="starik_portal_v1";
+let db=load(), me=null, tab="schueler", selS=null, calM=new Date(), err="";
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return d}catch(e){}
+  return {users:[{id:"u0",rolle:"haupt",email:"hauptstelle@starik.de",pw:"admin123",vorname:"Hauptstelle",nachname:"Forst",geb:"",hat:[],will:[]}],kurse:[],n:1}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dDE=i=>i?i.split("-").reverse().join("."):"";
+const uid=()=>"x"+(db.n++)+Date.now().toString(36);
+const getU=id=>db.users.find(u=>u.id===id);
+const isSchule=u=>u&&u.rolle!=="schueler";
+const chips=(name,arr=[])=>KLASSEN.map(k=>`<label class="chk"><input type="checkbox" name="${name}" value="${k}" ${arr.includes(k)?"checked":""}>${k}</label>`).join("");
+const checked=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(e=>e.value);
+
+/* ---- Fortschritt ---- */
+function needed(u){return u.will.flatMap(k=>(THEMEN[k]||[]).map(t=>({k,t})))}
+function done(u,k,t){return db.kurse.some(c=>c.klasse===k&&c.thema===t&&c.teiln.some(p=>p.uid===u.id&&p.da))}
+function progress(u){const n=needed(u);const d=n.filter(x=>done(u,x.k,x.t)).length;return{d,n:n.length}}
+const bar=p=>`<div class="bar"><i style="width:${p.n?p.d/p.n*100:0}%"></i></div><small class="mut">${p.d} von ${p.n} Themen</small>`;
+const ort=c=>c.art==="online"?"Online":"Vor Ort – "+esc(c.ort);
+
+/* ---- Auth ---- */
+function login(){const e=$("#le").value.trim().toLowerCase(),p=$("#lp").value;
+  const u=db.users.find(x=>x.email.toLowerCase()===e&&x.pw===p);
+  if(!u){err="E-Mail oder Passwort stimmt nicht.";return render()}
+  me=u;err="";tab="schueler";selS=null;render()}
+function logout(){me=null;err="";render()}
+function register(){const g=i=>$("#"+i).value.trim();
+  const u={id:uid(),rolle:"schueler",email:g("re"),pw:$("#rp").value,vorname:g("rv"),nachname:g("rn"),geb:g("rg"),hat:checked("hat"),will:checked("will")};
+  if(!u.email||!u.vorname||!u.nachname||!u.geb||u.pw.length<6)return(err="Bitte alle Felder ausfüllen. Das Passwort braucht mindestens 6 Zeichen.",render());
+  if(!u.will.length)return(err="Bitte mindestens eine gewünschte Klasse wählen.",render());
+  if(db.users.some(x=>x.email.toLowerCase()===u.email.toLowerCase()))return(err="Diese E-Mail-Adresse ist schon registriert.",render());
+  db.users.push(u);save();me=u;err="";render()}
+function authView(reg){return `<div class="card" style="max-width:520px;margin:20px auto">
+ <nav><button class="${reg?"":"on"}" onclick="go(0)">Anmelden</button><button class="${reg?"on":""}" onclick="go(1)">Als Fahrschüler registrieren</button></nav>
+ ${reg?`<div class="grid"><div><label>Vorname</label><input id="rv"></div><div><label>Nachname</label><input id="rn"></div></div>
+ <label>E-Mail-Adresse</label><input id="re" type="email"><label>Geburtsdatum</label><input id="rg" type="date">
+ <label>Passwort (mindestens 6 Zeichen)</label><input id="rp" type="password">
+ <h3>Führerscheinklassen, die du schon hast</h3><div class="grid">${chips("hat")}</div>
+ <h3>Klassen, die du machen willst</h3><div class="grid">${chips("will")}</div>
+ <button class="p" onclick="register()">Registrieren</button>`:
+ `<label>E-Mail-Adresse</label><input id="le" type="email"><label>Passwort</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')login()">
+ <button class="p" onclick="login()">Anmelden</button><p class="mut" style="font-size:.85rem">Demo-Zugang Fahrschule: hauptstelle@starik.de / admin123</p>`}
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}</div>`}
+let regMode=0;function go(r){regMode=r;err="";render()}
+
+/* ---- Fahrschule ---- */
+function schoolView(){
+ const t=[["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["konten","Unteraccounts"]]:[])];
+ return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';render()">${l}</button>`).join("")}</nav>`+
+ (tab==="schueler"?(selS?studentDetail(getU(selS)):studentList()):tab==="kurse"?courseView():accountView())}
+function studentList(){const l=db.users.filter(u=>u.rolle==="schueler");
+ return `<div class="card"><h2>Fahrschüler (${l.length})</h2>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>E-Mail</th><th>Klassen</th><th>Theorie-Stand</th><th></th></tr>
+ ${l.map(u=>`<tr><td>${esc(u.vorname)} ${esc(u.nachname)}</td><td>${esc(u.email)}</td><td>${esc(u.will.join(", "))}</td><td>${bar(progress(u))}</td><td><button class="s" onclick="selS='${u.id}';render()">Öffnen</button></td></tr>`).join("")}</table></div>`:`<p class="mut">Noch keine Fahrschüler. Sie registrieren sich über den QR-Code in der Fahrschule.</p>`}</div>`}
+function studentDetail(u){
+ const mine=db.kurse.filter(c=>c.teiln.some(p=>p.uid===u.id)).sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit));
+ return `<div class="card"><div class="row"><h2>${esc(u.vorname)} ${esc(u.nachname)}</h2><button class="s" onclick="selS=null;render()">Zurück zur Liste</button></div>
+ <div class="grid"><div><label>E-Mail</label>${esc(u.email)}</div><div><label>Geburtsdatum</label>${dDE(u.geb)}</div>
+ <div><label>Hat bereits</label>${esc(u.hat.join(", ")||"keine")}</div><div><label>Will machen</label>${esc(u.will.join(", "))}</div></div></div>
+ <div class="card"><h2>Theoriethemen</h2>${themenListe(u)}</div>
+ <div class="card"><h2>Angemeldete Kurse</h2>${mine.length?mine.map(c=>`<div class="chk">${dDE(c.datum)} ${esc(c.zeit)} · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${c.teiln.find(p=>p.uid===u.id).da?'<span class="tag ok">anwesend</span>':""}</div>`).join(""):'<p class="mut">Noch keine Kurse.</p>'}</div>`}
+function themenListe(u){return u.will.map(k=>`<h3>Klasse ${esc(k)}</h3><div class="grid">${(THEMEN[k]||[]).map(t=>`<div class="chk"><span class="tag ${done(u,k,t)?"ok":"off"}">${done(u,k,t)?"abgeschlossen":"offen"}</span> ${esc(t)}</div>`).join("")}</div>`).join("")}
+function courseView(){
+ const ks=[...db.kurse].sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit));
+ const stu=db.users.filter(u=>u.rolle==="schueler");
+ return `<div class="card"><h2>Neuer Theoriekurs</h2><div class="grid">
+ <div><label>Klasse</label><select id="ck" onchange="fillT()">${KLASSEN.map(k=>`<option>${k}</option>`).join("")}</select></div>
+ <div><label>Thema</label><select id="ct"></select></div>
+ <div><label>Datum</label><input id="cd" type="date"></div><div><label>Uhrzeit</label><input id="cz" type="time" value="18:00"></div>
+ <div><label>Art</label><select id="ca" onchange="$('#co').disabled=this.value==='online'"><option value="vorort">Vor Ort</option><option value="online">Online</option></select></div>
+ <div><label>Ort</label><select id="co">${ORTE.map(o=>`<option>${o}</option>`).join("")}</select></div></div>
+ <button class="p" onclick="addKurs()">Kurs speichern</button>${err?`<p class="err">${esc(err)}</p>`:""}</div>
+ <div class="card"><div class="row"><h2>Kalender</h2><div><button class="s" onclick="calM.setMonth(calM.getMonth()-1);render()">‹</button> <b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b> <button class="s" onclick="calM.setMonth(calM.getMonth()+1);render()">›</button></div></div>${cal()}</div>
+ <div class="card"><h2>Alle Kurse</h2>${ks.length?ks.map(c=>`<div style="border-top:1px solid var(--line);padding:10px 0">
+ <div class="row"><div><b>${esc(c.klasse)} · ${esc(c.thema)}</b><br><span class="mut">${dDE(c.datum)}, ${esc(c.zeit)} Uhr · ${ort(c)}</span></div><button class="s" onclick="delKurs('${c.id}')">Löschen</button></div>
+ ${c.teiln.map(p=>{const u=getU(p.uid);return u?`<div class="chk"><input type="checkbox" ${p.da?"checked":""} onchange="anw('${c.id}','${p.uid}',this.checked)" aria-label="Anwesend"> ${esc(u.vorname)} ${esc(u.nachname)} <button class="s" onclick="rem('${c.id}','${p.uid}')">Entfernen</button></div>`:""}).join("")}
+ <div class="chk"><select id="z${c.id}" style="max-width:260px"><option value="">Fahrschüler zuordnen …</option>${stu.filter(u=>!c.teiln.some(p=>p.uid===u.id)).map(u=>`<option value="${u.id}">${esc(u.vorname)} ${esc(u.nachname)}</option>`).join("")}</select><button class="s" onclick="zuord('${c.id}')">Zuordnen</button></div></div>`).join(""):'<p class="mut">Noch keine Kurse eingetragen.</p>'}</div>`}
+function fillT(){const k=$("#ck").value;$("#ct").innerHTML=(THEMEN[k]||[]).map(t=>`<option>${esc(t)}</option>`).join("")}
+function cal(){const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+ let h=["Mo","Di","Mi","Do","Fr","Sa","So"].map(d=>`<div class="h">${d}</div>`).join("")+"<div></div>".repeat(first);
+ for(let d=1;d<=days;d++){const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  h+=`<div>${d}${db.kurse.filter(c=>c.datum===iso).map(c=>`<b title="${esc(c.klasse+" "+c.thema)}">${esc(c.zeit)} ${esc(c.klasse)}</b>`).join("")}</div>`}
+ return `<div class="cal">${h}</div>`}
+function addKurs(){const c={id:uid(),klasse:$("#ck").value,thema:$("#ct").value,datum:$("#cd").value,zeit:$("#cz").value,art:$("#ca").value,ort:$("#ca").value==="online"?"":$("#co").value,teiln:[]};
+ if(!c.datum||!c.thema){err="Bitte Thema und Datum angeben.";return render()}
+ err="";db.kurse.push(c);save();render()}
+function delKurs(id){if(confirm("Kurs wirklich löschen?")){db.kurse=db.kurse.filter(c=>c.id!==id);save();render()}}
+function zuord(id){const v=$("#z"+id).value;if(!v)return;db.kurse.find(c=>c.id===id).teiln.push({uid:v,da:false});save();render()}
+function rem(id,u){const c=db.kurse.find(c=>c.id===id);c.teiln=c.teiln.filter(p=>p.uid!==u);save();render()}
+function anw(id,u,v){db.kurse.find(c=>c.id===id).teiln.find(p=>p.uid===u).da=v;save();render()}
+function accountView(){const l=db.users.filter(u=>u.rolle==="unter");
+ return `<div class="card"><h2>Unteraccount anlegen</h2><div class="grid"><div><label>Name (z. B. Standort Cottbus)</label><input id="an"></div><div><label>E-Mail-Adresse</label><input id="ae" type="email"></div><div><label>Passwort</label><input id="ap" type="password"></div></div>
+ <button class="p" onclick="addAcc()">Unteraccount speichern</button>${err?`<p class="err">${esc(err)}</p>`:""}</div>
+ <div class="card"><h2>Unteraccounts (${l.length})</h2>${l.map(u=>`<div class="row" style="border-top:1px solid var(--line);padding:8px 0"><span>${esc(u.vorname)} · ${esc(u.email)}</span><button class="s" onclick="delAcc('${u.id}')">Löschen</button></div>`).join("")||'<p class="mut">Noch keine Unteraccounts.</p>'}</div>`}
+function addAcc(){const n=$("#an").value.trim(),e=$("#ae").value.trim(),p=$("#ap").value;
+ if(!n||!e||p.length<6){err="Bitte Name, E-Mail und ein Passwort mit mindestens 6 Zeichen angeben.";return render()}
+ if(db.users.some(u=>u.email.toLowerCase()===e.toLowerCase())){err="Diese E-Mail-Adresse gibt es schon.";return render()}
+ err="";db.users.push({id:uid(),rolle:"unter",email:e,pw:p,vorname:n,nachname:"",geb:"",hat:[],will:[]});save();render()}
+function delAcc(id){if(confirm("Unteraccount löschen?")){db.users=db.users.filter(u=>u.id!==id);save();render()}}
+
+/* ---- Fahrschüler-Portal ---- */
+function studentView(){const u=me,p=progress(u),today=new Date().toISOString().slice(0,10);
+ const open=needed(u).filter(x=>!done(u,x.k,x.t));
+ const mine=db.kurse.filter(c=>c.teiln.some(q=>q.uid===u.id)).sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit));
+ const free=db.kurse.filter(c=>c.datum>=today&&!c.teiln.some(q=>q.uid===u.id)&&open.some(x=>x.k===c.klasse&&x.t===c.thema)).sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit));
+ return `<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Klassen: ${esc(u.will.join(", "))}</p>${bar(p)}</div>
+ <div class="card"><h2>Meine Theoriethemen</h2>${themenListe(u)}</div>
+ <div class="card"><h2>Meine Kurse</h2>${mine.length?mine.map(c=>`<div class="chk">${dDE(c.datum)} ${esc(c.zeit)} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${c.teiln.find(q=>q.uid===u.id).da?'<span class="tag ok">anwesend</span>':'<span class="tag on">angemeldet</span>'} ${c.datum>=today?`<button class="s" onclick="abm('${c.id}')">Abmelden</button>`:""}</div>`).join(""):'<p class="mut">Du bist noch für keinen Kurs angemeldet.</p>'}</div>
+ <div class="card"><h2>Kurse zum Eintragen</h2>${free.length?free.map(c=>`<div class="row" style="padding:6px 0"><span>${dDE(c.datum)} ${esc(c.zeit)} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)}</span><button class="s" onclick="anm('${c.id}')">Eintragen</button></div>`).join(""):'<p class="mut">Zurzeit gibt es keine Kurse für deine offenen Themen.</p>'}</div>`}
+function anm(id){db.kurse.find(c=>c.id===id).teiln.push({uid:me.id,da:false});save();render()}
+function abm(id){const c=db.kurse.find(c=>c.id===id);c.teiln=c.teiln.filter(q=>q.uid!==me.id);save();render()}
+
+function render(){
+ $("#out").hidden=!me;$("#who").textContent=me?`${me.vorname} ${me.nachname}`:"";
+ $("#app").innerHTML=!me?authView(regMode):isSchule(me)?schoolView():studentView();
+ if($("#ct"))fillT()}
+render();
+</script>
+</body>
+</html>
