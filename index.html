@@ -368,7 +368,7 @@ async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("
 
 /* ---- Fahrschüler-Portal ---- */
 function studentView(){const u=me,p=progress(u),today=new Date().toISOString().slice(0,10);
- if(!KURSE_FUER_SCHUELER)return errp()+`<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Hier erscheinen bald deine Kurse und dein Lernstand.</p></div>`+kontoView();
+ if(!KURSE_FUER_SCHUELER)return errp()+`<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Hier erscheinen bald deine Kurse und dein Lernstand.</p></div>`+fsStudent()+kontoView();
  const open=needed(u).filter(x=>!done(u,x.k,x.t));
  const mine=K.filter(c=>T.some(q=>q.kurs_id===c.id&&q.user_id===u.id)).sort(byDate);
  const free=K.filter(c=>c.datum>=today&&!T.some(q=>q.kurs_id===c.id&&q.user_id===u.id)&&open.some(x=>x.k===c.klasse&&x.t===c.thema)).sort(byDate);
