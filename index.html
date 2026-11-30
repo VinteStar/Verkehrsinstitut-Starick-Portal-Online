@@ -60,12 +60,13 @@ const THEMEN = {
   BE:["Zusatzstoff BE 1"],C:["Zusatzstoff C 1","Zusatzstoff C 2"],CE:["Zusatzstoff CE 1"]
 };
 const KLASSEN=Object.keys(THEMEN);
+const ABMELDE_TAGE=1; // ab 1 Tag vor dem Kurs keine Abmeldung mehr (muss zur Datenbank-Regel in Teil 5 passen)
 const ORTE=["Forst","Cottbus"];
 /* ========================================== */
 const konfiguriert=!SUPABASE_URL.startsWith("HIER")&&!SUPABASE_KEY.startsWith("HIER");
 const sb=konfiguriert?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
-const kamVonMail=/type=(signup|email_change|recovery)/.test(location.hash);
-let me=null,P=[],K=[],T=[],V=[],A=[],B=[],neu=null,tab="schueler",selS=null,calM=new Date(),err="",ok="",hinweis="",pendingMail=null,regMode=0,lade=true;
+const kamVonMail=/type=(signup|email_change)/.test(location.hash);
+let me=null,P=[],K=[],T=[],V=[],A=[],B=[],neu=null,recovery=false,BEL={},tab="schueler",selS=null,calM=new Date(),err="",ok="",hinweis="",pendingMail=null,regMode=0,lade=true;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dDE=i=>i?i.split("-").reverse().join("."):"";
@@ -80,6 +81,7 @@ function msg(e){const m=(e&&e.message)||String(e);
   if(/Invalid login/i.test(m))return"E-Mail oder Passwort stimmt nicht.";
   if(/not confirmed/i.test(m))return"Bitte bestätige zuerst deine E-Mail-Adresse über den Link in der E-Mail.";
   if(/already registered|already been registered/i.test(m))return"Diese E-Mail-Adresse ist schon registriert.";
+  if(/different from the old/i.test(m))return"Das neue Passwort muss sich vom alten unterscheiden.";
   if(/rate limit|too many/i.test(m))return"Zu viele Versuche. Bitte warte einen Moment und versuche es dann noch einmal.";
   if(/row-level security|permission denied/i.test(m))return"Dazu hast du keine Berechtigung.";
   return m}
@@ -89,6 +91,10 @@ function needed(u){return u.will.flatMap(k=>(THEMEN[k]||[]).map(t=>({k,t})))}
 function done(u,k,t){return K.some(c=>c.klasse===k&&c.thema===t&&T.some(x=>x.kurs_id===c.id&&x.user_id===u.id&&x.anwesend))}
 function progress(u){const n=needed(u);return{d:n.filter(x=>done(u,x.k,x.t)).length,n:n.length}}
 const bar=p=>`<div class="bar"><i style="width:${p.n?p.d/p.n*100:0}%"></i></div><small class="mut">${p.d} von ${p.n} Themen</small>`;
+const frei=c=>c.plaetze==null?null:Math.max(0,c.plaetze-(BEL[c.id]||0));
+const platzTxt=c=>{const f=frei(c);return f===null?"":f===0?"ausgebucht":`noch ${f} von ${c.plaetze} Plätzen frei`};
+const tageBis=d=>Math.round((new Date(d)-new Date(heute()))/864e5);
+const abmeldbar=c=>tageBis(c.datum)>ABMELDE_TAGE;
 const ort=c=>c.art==="online"?"Online":"Vor Ort – "+esc(c.ort);
 
 /* ---- Daten laden ---- */
@@ -105,10 +111,12 @@ async function laden(){
   if(isSchule(me))q.push(sb.from("profiles").select("*").order("nachname"));
   const r=await Promise.all(q);const bad=r.find(x=>x.error);if(bad)err=msg(bad.error);
   K=r[0].data||[];T=r[1].data||[];if(isTeam(me)){V=r[2].data||[];A=r[3].data||[];B=r[4].data||[]}P=isSchule(me)?(r[r.length-1].data||[]):[me];
+  const bl=await sb.rpc("kurs_belegung");BEL={};(bl.data||[]).forEach(x=>BEL[x.kurs_id]=x.belegt);
   const m=getP(me.id);if(m)me=m;render()}
 async function aktion(p){const {error}=await p;err=error?msg(error):"";await laden()}
 if(konfiguriert)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
   if(ev==="INITIAL_SESSION")lade=false;
+  if(ev==="PASSWORD_RECOVERY"){lade=false;recovery=true;render()}
   if(ev==="SIGNED_OUT")start(null);
   else if(session&&(!me||me.id!==session.user.id))start(session);
   else if(ev==="INITIAL_SESSION")render()},0)});
@@ -132,8 +140,8 @@ async function nochmal(){const {error}=await sb.auth.resend({type:"signup",email
   err=error?msg(error):"";ok=error?"":"Die E-Mail wurde erneut gesendet.";render()}
 function go(r){regMode=r;err="";ok="";render()}
 function authView(reg){return `<div class="card" style="max-width:520px;margin:20px auto">
- <nav><button class="${reg?"":"on"}" onclick="go(0)">Anmelden</button><button class="${reg?"on":""}" onclick="go(1)">Als Fahrschüler registrieren</button></nav>
- ${reg?`<div class="grid"><div><label>Vorname</label><input id="rv"></div><div><label>Nachname</label><input id="rn"></div></div>
+ <nav><button class="${reg===1?"":"on"}" onclick="go(0)">Anmelden</button><button class="${reg===1?"on":""}" onclick="go(1)">Als Fahrschüler registrieren</button></nav>
+ ${reg===2?forgotHtml():reg?`<div class="grid"><div><label>Vorname</label><input id="rv"></div><div><label>Nachname</label><input id="rn"></div></div>
  <label>E-Mail-Adresse</label><input id="re" type="email"><label>Geburtsdatum</label><input id="rg" type="date">
  <label>Passwort (mindestens 6 Zeichen)</label><input id="rp" type="password" autocomplete="new-password">
  <h3>Führerscheinklassen, die du schon hast</h3><div class="grid">${chips("hat")}</div>
@@ -141,12 +149,23 @@ function authView(reg){return `<div class="card" style="max-width:520px;margin:2
  <label class="chk" style="margin-top:14px"><input type="checkbox" id="rd">Ich bin einverstanden, dass das Verkehrsinstitut Starick meine Daten zur Durchführung der Fahrausbildung speichert.</label>
  <button class="p" onclick="register()">Registrieren</button>`:
  `<label>E-Mail oder Benutzername</label><input id="le" autocapitalize="none"><label>Passwort</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')login()">
- <button class="p" onclick="login()">Anmelden</button>`}
+ <button class="p" onclick="login()">Anmelden</button><p style="margin:14px 0 0"><a href="#" onclick="event.preventDefault();go(2)">Passwort vergessen?</a></p>`}
  ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`}
 function pendingView(){return `<div class="card" style="max-width:520px;margin:20px auto"><h2>Bitte E-Mail-Adresse bestätigen</h2>
  <p>Wir haben eine E-Mail an <b>${esc(pendingMail)}</b> geschickt. Klicke darin auf den Bestätigungslink. Danach bist du angemeldet. Schau auch im Spam-Ordner nach.</p>
  <button class="s" onclick="nochmal()">E-Mail erneut senden</button> <button class="s" onclick="pendingMail=null;go(0)">Zurück zur Anmeldung</button>
  ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`}
+const forgotHtml=()=>`<h3 style="margin-top:0">Passwort vergessen?</h3><p class="mut">Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p><label>E-Mail-Adresse</label><input id="fe" type="email"><button class="p" onclick="forgot()">Link senden</button>${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}<p class="mut" style="font-size:.88rem">Mitarbeiter ohne E-Mail-Adresse wenden sich an die Fahrschule. Dort wird ein neues Passwort erstellt.</p>`;
+async function forgot(){const e=$("#fe").value.trim();if(!e||!e.includes("@")){err="Bitte eine gültige E-Mail-Adresse eingeben.";return render()}
+ const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:mailUrl()});
+ err=error?msg(error):"";ok=error?"":"Wenn es zu dieser Adresse ein Konto gibt, haben wir eine E-Mail mit einem Link geschickt. Schau auch im Spam-Ordner nach.";render()}
+const recoveryView=()=>`<div class="card" style="max-width:520px;margin:20px auto"><h2>Neues Passwort festlegen</h2><label>Neues Passwort (mindestens 6 Zeichen)</label><input id="pn" type="password" autocomplete="new-password"><label>Passwort wiederholen</label><input id="pw2" type="password" autocomplete="new-password"><button class="p" onclick="recoverySave()">Passwort speichern</button>${errp()}</div>`;
+async function recoverySave(){const n=$("#pn").value,w=$("#pw2").value;
+ if(n.length<6){err="Das Passwort braucht mindestens 6 Zeichen.";return render()}
+ if(n!==w){err="Die beiden Passwörter sind nicht gleich.";return render()}
+ const {error}=await sb.auth.updateUser({password:n});
+ if(error){err=msg(error);return render()}
+ recovery=false;err="";hinweis="Dein Passwort wurde geändert.";history.replaceState(null,"",mailUrl());render()}
 const configView=()=>`<div class="card"><h2>Einrichtung fehlt</h2><p>Bitte trage oben in der Datei <b>index.html</b> bei <code>SUPABASE_URL</code> und <code>SUPABASE_KEY</code> die Werte aus deinem Supabase-Projekt ein.</p></div>`;
 
 /* ---- Fahrschule ---- */
@@ -172,11 +191,12 @@ function courseView(){
  <div><label>Thema</label><select id="ct"></select></div>
  <div><label>Datum</label><input id="cd" type="date"></div><div><label>Uhrzeit</label><input id="cz" type="time" value="18:00"></div>
  <div><label>Art</label><select id="ca" onchange="$('#co').disabled=this.value==='online'"><option value="vorort">Vor Ort</option><option value="online">Online</option></select></div>
- <div><label>Ort</label><select id="co">${ORTE.map(o=>`<option>${o}</option>`).join("")}</select></div></div>
+ <div><label>Ort</label><select id="co">${ORTE.map(o=>`<option>${o}</option>`).join("")}</select></div>
+ <div><label>Plätze (leer = unbegrenzt)</label><input id="cp" type="number" min="1"></div></div>
  <button class="p" onclick="addKurs()">Kurs speichern</button>${err?`<p class="err" role="alert">${esc(err)}</p>`:""}</div>
  <div class="card"><div class="row"><h2>Kalender</h2><div><button class="s" onclick="calM.setMonth(calM.getMonth()-1);render()">‹</button> <b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b> <button class="s" onclick="calM.setMonth(calM.getMonth()+1);render()">›</button></div></div>${cal()}</div>
  <div class="card"><h2>Alle Kurse</h2>${ks.length?ks.map(c=>`<div style="border-top:1px solid var(--line);padding:10px 0">
- <div class="row"><div><b>${esc(c.klasse)} · ${esc(c.thema)}</b><br><span class="mut">${dDE(c.datum)}, ${esc(hh(c))} Uhr · ${ort(c)}</span></div><button class="s" onclick="delKurs('${c.id}')">Löschen</button></div>
+ <div class="row"><div><b>${esc(c.klasse)} · ${esc(c.thema)}</b><br><span class="mut">${dDE(c.datum)}, ${esc(hh(c))} Uhr · ${ort(c)} · ${c.plaetze==null?"unbegrenzt":(BEL[c.id]||0)+" von "+c.plaetze+" Plätzen belegt"}</span></div><button class="s" onclick="delKurs('${c.id}')">Löschen</button></div>
  ${T.filter(x=>x.kurs_id===c.id).map(x=>{const u=getP(x.user_id);return u?`<div class="chk"><input type="checkbox" ${x.anwesend?"checked":""} onchange="anw('${c.id}','${x.user_id}',this.checked)" aria-label="Anwesend"> ${esc(u.vorname)} ${esc(u.nachname)} <button class="s" onclick="rem('${c.id}','${x.user_id}')">Entfernen</button></div>`:""}).join("")}
  <div class="chk"><select id="z${c.id}" style="max-width:260px"><option value="">Fahrschüler zuordnen …</option>${stu.filter(u=>!T.some(x=>x.kurs_id===c.id&&x.user_id===u.id)).map(u=>`<option value="${u.id}">${esc(u.vorname)} ${esc(u.nachname)}</option>`).join("")}</select><button class="s" onclick="zuord('${c.id}')">Zuordnen</button></div></div>`).join(""):'<p class="mut">Noch keine Kurse eingetragen.</p>'}</div>`}
 function fillT(){const k=$("#ck").value;$("#ct").innerHTML=(THEMEN[k]||[]).map(t=>`<option>${esc(t)}</option>`).join("")}
@@ -186,7 +206,7 @@ function cal(ev=K.map(c=>({datum:c.datum,t:hh(c)+" "+c.klasse}))){const y=calM.g
   h+=`<div>${d}${ev.filter(c=>c.datum===iso).map(c=>`<b title="${esc(c.t)}">${esc(c.t)}</b>`).join("")}</div>`}
  return `<div class="cal">${h}</div>`}
 async function addKurs(){const c={klasse:$("#ck").value,thema:$("#ct").value,datum:$("#cd").value,zeit:$("#cz").value,art:$("#ca").value};
- c.ort=c.art==="online"?null:$("#co").value;
+ c.ort=c.art==="online"?null:$("#co").value;c.plaetze=$("#cp").value?parseInt($("#cp").value,10):null;
  if(!c.datum||!c.thema||!c.zeit){err="Bitte Thema, Datum und Uhrzeit angeben.";return render()}
  await aktion(sb.from("kurse").insert(c))}
 async function delKurs(id){if(confirm("Kurs wirklich löschen?"))await aktion(sb.from("kurse").delete().eq("id",id))}
@@ -281,17 +301,17 @@ function studentView(){const u=me,p=progress(u),today=new Date().toISOString().s
  const open=needed(u).filter(x=>!done(u,x.k,x.t));
  const mine=K.filter(c=>T.some(q=>q.kurs_id===c.id&&q.user_id===u.id)).sort(byDate);
  const free=K.filter(c=>c.datum>=today&&!T.some(q=>q.kurs_id===c.id&&q.user_id===u.id)&&open.some(x=>x.k===c.klasse&&x.t===c.thema)).sort(byDate);
- return `<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Klassen: ${esc(u.will.join(", "))}</p>${bar(p)}</div>
+ return errp()+`<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Klassen: ${esc(u.will.join(", "))}</p>${bar(p)}</div>
  <div class="card"><h2>Meine Theoriethemen</h2>${themenListe(u)}</div>
- <div class="card"><h2>Meine Kurse</h2>${mine.length?mine.map(c=>{const q=T.find(x=>x.kurs_id===c.id&&x.user_id===u.id);return `<div class="chk">${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${q.anwesend?'<span class="tag ok">anwesend</span>':'<span class="tag on">angemeldet</span>'} ${!q.anwesend&&c.datum>=today?`<button class="s" onclick="abm('${c.id}')">Abmelden</button>`:""}</div>`}).join(""):'<p class="mut">Du bist noch für keinen Kurs angemeldet.</p>'}</div>
- <div class="card"><h2>Kurse zum Eintragen</h2>${free.length?free.map(c=>`<div class="row" style="padding:6px 0"><span>${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)}</span><button class="s" onclick="anm('${c.id}')">Eintragen</button></div>`).join(""):'<p class="mut">Zurzeit gibt es keine Kurse für deine offenen Themen.</p>'}</div>`+kontoView()}
+ <div class="card"><h2>Meine Kurse</h2>${mine.length?mine.map(c=>{const q=T.find(x=>x.kurs_id===c.id&&x.user_id===u.id);return `<div class="chk">${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${q.anwesend?'<span class="tag ok">anwesend</span>':'<span class="tag on">angemeldet</span>'} ${!q.anwesend&&c.datum>=today?(abmeldbar(c)?`<button class="s" onclick="abm('${c.id}')">Abmelden</button>`:'<small class="mut">Abmeldung nicht mehr möglich</small>'):""}</div>`}).join(""):'<p class="mut">Du bist noch für keinen Kurs angemeldet.</p>'}</div>
+ <div class="card"><h2>Kurse zum Eintragen</h2>${free.length?free.map(c=>`<div class="row" style="padding:6px 0"><span>${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)}</span>${platzTxt(c)?`<small class="mut">${platzTxt(c)}</small> `:""}${frei(c)===0?"":`<button class="s" onclick="anm('${c.id}')">Eintragen</button>`}</div>`).join(""):'<p class="mut">Zurzeit gibt es keine Kurse für deine offenen Themen.</p>'}</div>`+kontoView()}
 async function anm(id){await aktion(sb.from("teilnahmen").insert({kurs_id:id,user_id:me.id}))}
 async function abm(id){await aktion(sb.from("teilnahmen").delete().match({kurs_id:id,user_id:me.id}))}
 
 function render(){
  $("#out").hidden=!me;$("#who").textContent=me?`${me.vorname} ${me.nachname}`:"";
  const top=me&&hinweis?`<div class="card" role="status" style="border-color:var(--ok);color:var(--ok)">${esc(hinweis)}</div>`:"";
- $("#app").innerHTML=!konfiguriert?configView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+(isSchule(me)?schoolView():me.rolle==="mitarbeiter"?teamView():studentView());
+ $("#app").innerHTML=!konfiguriert?configView():recovery?recoveryView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+(isSchule(me)?schoolView():me.rolle==="mitarbeiter"?teamView():studentView());
  if($("#ct"))fillT()}
 render();
 </script>
