@@ -116,7 +116,7 @@ async function laden(){
   const r=await Promise.all(q);const bad=r.find(x=>x.error);if(bad)err=msg(bad.error);
   K=r[0].data||[];T=r[1].data||[];if(isTeam(me)){V=r[2].data||[];A=r[3].data||[];B=r[4].data||[]}P=isSchule(me)?(r[r.length-1].data||[]):[me];
   const bl=await sb.rpc("kurs_belegung");BEL={};(bl.data||[]).forEach(x=>BEL[x.kurs_id]=x.belegt);
-  const fs=await sb.from("fahrstunden").select("*").order("datum").order("von");S=fs.data||[];
+  const fs=await sb.from("fahrstunden").select("*").order("datum").order("von");S=fs.data||[];if(me.rolle==="schueler"){const ml=await sb.rpc("mein_lehrer");MEINL=ml.data||""}
   const m=getP(me.id);if(m)me=m;render()}
 async function aktion(p){const {error}=await p;err=error?msg(error):"";await laden()}
 if(konfiguriert)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
@@ -179,13 +179,14 @@ function schoolView(){
  return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';ok='';hinweis='';neu=null;render()">${l}</button>`).join("")}</nav>`+
  (tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
 function studentList(){const l=P.filter(u=>u.rolle==="schueler");
- return `<div class="card"><h2>Fahrschüler (${l.length})</h2>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>E-Mail</th><th>Klassen</th><th>Theorie-Stand</th><th></th></tr>
- ${l.map(u=>`<tr><td>${esc(u.vorname)} ${esc(u.nachname)}</td><td>${esc(u.email)}</td><td>${esc(u.will.join(", "))}</td><td>${bar(progress(u))}</td><td><button class="s" onclick="selS='${u.id}';render()">Öffnen</button></td></tr>`).join("")}</table></div>`:`<p class="mut">Noch keine Fahrschüler. Sie registrieren sich über den QR-Code in der Fahrschule.</p>`}</div>`}
+ return `<div class="card"><h2>Fahrschüler (${l.length})</h2>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>E-Mail</th><th>Klassen</th><th>Fahrlehrer</th><th>Theorie-Stand</th><th></th></tr>
+ ${l.map(u=>`<tr><td>${esc(u.vorname)} ${esc(u.nachname)}</td><td>${esc(u.email)}</td><td>${esc(u.will.join(", "))}</td><td>${esc(getP(u.lehrer_id)?nm(getP(u.lehrer_id)):"–")}</td><td>${bar(progress(u))}</td><td><button class="s" onclick="selS='${u.id}';render()">Öffnen</button></td></tr>`).join("")}</table></div>`:`<p class="mut">Noch keine Fahrschüler. Sie registrieren sich über den QR-Code in der Fahrschule.</p>`}</div>`}
 function studentDetail(u){
  const mine=K.filter(c=>T.some(x=>x.kurs_id===c.id&&x.user_id===u.id)).sort(byDate);
  return `<div class="card"><div class="row"><h2>${esc(u.vorname)} ${esc(u.nachname)}</h2><button class="s" onclick="selS=null;render()">Zurück zur Liste</button></div>
  <div class="grid"><div><label>E-Mail</label>${esc(u.email)}</div><div><label>Geburtsdatum</label>${dDE(u.geb)}</div>
  <div><label>Hat bereits</label>${esc(u.hat.join(", ")||"keine")}</div><div><label>Will machen</label>${esc(u.will.join(", "))}</div></div></div>
+ <div class="card"><h2>Fahrlehrer</h2><div class="row" style="justify-content:flex-start"><select id="zl" style="max-width:280px"><option value="">– keiner –</option>${P.filter(x=>x.rolle==="mitarbeiter").map(x=>`<option value="${x.id}" ${u.lehrer_id===x.id?"selected":""}>${esc(nm(x))}</option>`).join("")}</select><button class="s" onclick="zuordL('${u.id}')">Zuordnen</button></div>${errp()}</div>
  <div class="card"><h2>Theoriethemen</h2>${themenListe(u)}</div>
  <div class="card"><h2>Angemeldete Kurse</h2>${mine.length?mine.map(c=>`<div class="chk">${dDE(c.datum)} ${esc(hh(c))} · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${T.find(x=>x.kurs_id===c.id&&x.user_id===u.id).anwesend?'<span class="tag ok">anwesend</span>':""}</div>`).join(""):'<p class="mut">Noch keine Kurse.</p>'}</div>`}
 function themenListe(u){return u.will.map(k=>`<h3>Klasse ${esc(k)}</h3><div class="grid">${(THEMEN[k]||[]).map(t=>`<div class="chk"><span class="tag ${done(u,k,t)?"ok":"off"}">${done(u,k,t)?"abgeschlossen":"offen"}</span> ${esc(t)}</div>`).join("")}</div>`).join("")}
@@ -282,19 +283,19 @@ async function buche(){const b={auto_id:$("#ba").value,datum:$("#bd").value,von:
 async function delBuch(id){await aktion(sb.from("auto_buchungen").delete().eq("id",id))}
 
 /* ---- Fahrstunden (freie Zeiten der Fahrlehrer) ---- */
-let S=[],selTag=new Date().toISOString().slice(0,10),fsL=null;
+let MEINL="",S=[],selTag=new Date().toISOString().slice(0,10),fsL=null;
 const t5=x=>String(x||"").slice(0,5);
 const wd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short"});
 function fsTeacher(lid,adm){const my=S.filter(x=>x.lehrer_id===lid),day=my.filter(x=>x.datum===selTag);
  const ev=my.map(x=>({datum:x.datum,t:t5(x.von)+" "+(x.schueler_id?(x.schueler_name||"belegt"):"frei")}));
  return errp()+`<div class="card"><div class="row"><h2>Kalender</h2>${navM()}</div><p class="mut" style="margin:0 0 8px">Auf einen Tag klicken, um Zeiten anzusehen${adm?"":" oder einzutragen"}.</p>${cal(ev,true)}</div>
- <div class="card"><h2>${wd(selTag)}, ${dDE(selTag)}</h2>${day.length?day.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${t5(x.von)}–${t5(x.bis)} Uhr</b> ${x.schueler_id?`<span class="tag on">belegt: ${esc(x.schueler_name||"Fahrschüler")}</span>`:'<span class="tag ok">frei</span>'}</span><button class="s" onclick="delSlot('${x.id}')">Löschen</button></div>`).join(""):'<p class="mut">An diesem Tag ist nichts eingetragen.</p>'}
- ${adm?"":`<h3>Freie Zeit eintragen</h3><div class="grid"><div><label>Von</label><input id="sv" type="time"></div><div><label>Bis</label><input id="sbis" type="time"></div><div><label>Wochen (1 = nur dieser Tag)</label><input id="sw" type="number" min="1" max="26" value="1"></div></div><button class="p" onclick="addSlot()">Eintragen</button>`}</div>`}
+ <div class="card"><h2>${wd(selTag)}, ${dDE(selTag)}</h2>${day.length?day.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${t5(x.von)}–${t5(x.bis)} Uhr</b>${x.klasse?` <span class="tag">Klasse ${esc(x.klasse)}</span>`:""} ${x.schueler_id?`<span class="tag on">belegt: ${esc(x.schueler_name||"Fahrschüler")}</span>`:'<span class="tag ok">frei</span>'}</span><button class="s" onclick="delSlot('${x.id}')">Löschen</button></div>`).join(""):'<p class="mut">An diesem Tag ist nichts eingetragen.</p>'}
+ ${adm?"":`<h3>Freie Zeit eintragen</h3><div class="grid"><div><label>Von</label><input id="sv" type="time"></div><div><label>Bis</label><input id="sbis" type="time"></div><div><label>Führerscheinklasse</label><select id="sk"><option value="">Alle Klassen</option>${KLASSEN.map(k=>`<option>${k}</option>`).join("")}</select></div><div><label>Wochen (1 = nur dieser Tag)</label><input id="sw" type="number" min="1" max="26" value="1"></div></div><button class="p" onclick="addSlot()">Eintragen</button>`}</div>`}
 async function addSlot(){const von=$("#sv").value,bis=$("#sbis").value,n=Math.min(26,Math.max(1,parseInt($("#sw").value,10)||1));
  if(!von||!bis){err="Bitte Von und Bis angeben.";return render()}
  if(bis<=von){err="Die Endzeit muss nach der Startzeit liegen.";return render()}
  if(selTag<heute()){err="Das Datum liegt in der Vergangenheit.";return render()}
- const rows=[];for(let i=0;i<n;i++){const d=new Date(selTag+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+7*i);rows.push({lehrer_id:me.id,lehrer_name:nm(me),datum:d.toISOString().slice(0,10),von,bis})}
+ const rows=[];for(let i=0;i<n;i++){const d=new Date(selTag+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+7*i);rows.push({lehrer_id:me.id,lehrer_name:nm(me),datum:d.toISOString().slice(0,10),von,bis,klasse:$("#sk").value||null})}
  const bad=rows.find(r=>S.some(x=>x.lehrer_id===me.id&&x.datum===r.datum&&t5(x.von)<r.bis&&t5(x.bis)>r.von));
  if(bad){err="Am "+dDE(bad.datum)+" überschneidet sich die Zeit mit einem vorhandenen Eintrag.";return render()}
  err="";await aktion(sb.from("fahrstunden").insert(rows))}
@@ -302,9 +303,24 @@ async function delSlot(id){const x=S.find(q=>q.id===id);if(!confirm(x&&x.schuele
  await aktion(sb.from("fahrstunden").delete().eq("id",id))}
 function fsAdmin(){const l=P.filter(u=>u.rolle==="mitarbeiter");if(!fsL||!getP(fsL))fsL=l[0]?l[0].id:null;
  return `<h2 style="margin:0 0 10px">Fahrstunden der Fahrlehrer</h2>`+(l.length?`<nav>${l.map(u=>`<button class="${fsL===u.id?"on":""}" onclick="fsL='${u.id}';render()">${esc(nm(u))}</button>`).join("")}</nav>`+fsTeacher(fsL,true):'<p class="mut">Noch keine Mitarbeiter angelegt.</p>')}
+const icsT=x=>String(x||"").replace(/([\\,;])/g,"\\$1");
+const ld=(d,t)=>d.replace(/-/g,"")+"T"+t5(t).replace(":","")+"00";
+const slotTitel=x=>"Fahrstunde"+(x.klasse?" Klasse "+x.klasse:"");
+function gcal(id){const x=S.find(q=>q.id===id);
+ return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(slotTitel(x))+"&dates="+ld(x.datum,x.von)+"/"+ld(x.datum,x.bis)+"&ctz=Europe/Berlin&details="+encodeURIComponent("Fahrlehrer: "+x.lehrer_name+"\nVerkehrsinstitut Starick")}
+function ics(id){const x=S.find(q=>q.id===id),stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+ const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Verkehrsinstitut Starick//Fahrschulportal//DE","CALSCALE:GREGORIAN",
+ "BEGIN:VTIMEZONE","TZID:Europe/Berlin","BEGIN:DAYLIGHT","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","TZNAME:CEST","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","END:DAYLIGHT",
+ "BEGIN:STANDARD","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","TZNAME:CET","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","END:STANDARD","END:VTIMEZONE",
+ "BEGIN:VEVENT","UID:"+x.id+"@verkehrsinstitut-starick","DTSTAMP:"+stamp,"DTSTART;TZID=Europe/Berlin:"+ld(x.datum,x.von),"DTEND;TZID=Europe/Berlin:"+ld(x.datum,x.bis),
+ "SUMMARY:"+icsT(slotTitel(x)),"DESCRIPTION:Fahrlehrer: "+icsT(x.lehrer_name)+"\\nVerkehrsinstitut Starick","BEGIN:VALARM","TRIGGER:-PT1H","ACTION:DISPLAY","DESCRIPTION:Fahrstunde","END:VALARM","END:VEVENT","END:VCALENDAR"];
+ dl("Fahrstunde_"+x.datum+".ics",L.join("\r\n"),"text/calendar;charset=utf-8")}
 function fsStudent(){const t=heute(),mine=S.filter(x=>x.schueler_id===me.id&&x.datum>=t),free=S.filter(x=>!x.schueler_id&&x.datum>=t);
- return `<div class="card"><h2>Meine Fahrstunden</h2>${mine.length?mine.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}</span>${x.datum>t?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich</small>'}</div>`).join(""):'<p class="mut">Du hast noch keine Fahrstunde eingetragen.</p>'}</div>
- <div class="card"><h2>Freie Fahrstunden</h2>${free.length?free.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):'<p class="mut">Zurzeit sind keine freien Zeiten eingetragen.</p>'}</div>`}
+ const kl=x=>x.klasse?` · Klasse ${esc(x.klasse)}`:"";
+ return `<div class="card"><h2>Meine Fahrstunden</h2>${mine.length?mine.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}${kl(x)}</span>${x.datum>t?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich</small>'}</div>
+ <div style="margin-top:6px"><button class="s" onclick="window.open(gcal('${x.id}'),'_blank','noopener')">Google Kalender</button> <button class="s" onclick="ics('${x.id}')">Apple / Outlook (.ics)</button></div></div>`).join(""):'<p class="mut">Du hast noch keine Fahrstunde eingetragen.</p>'}</div>
+ <div class="card"><h2>Freie Fahrstunden</h2>${!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>':`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>`+(free.length?free.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):'<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen.</p>')}</div>`}
+async function zuordL(id){await aktion(sb.rpc("lehrer_zuordnen",{p_schueler:id,p_lehrer:$("#zl").value||null}))}
 async function slotBu(id){await aktion(sb.rpc("slot_buchen",{p_id:id}))}
 async function slotAb(id){if(confirm("Fahrstunde wirklich absagen?"))await aktion(sb.rpc("slot_stornieren",{p_id:id}))}
 
