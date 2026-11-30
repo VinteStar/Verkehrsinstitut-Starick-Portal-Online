@@ -254,11 +254,11 @@ let fk="pkw",fo="cottbus";
 const sub=(arr,cur,v)=>`<nav>${arr.map(([k,l])=>`<button class="${cur===k?"on":""}" onclick="${v}='${k}';err='';render()">${l}</button>`).join("")}</nav>`;
 const fd=(d,z)=>d?dDE(d)+(z?", "+z.slice(0,5)+" Uhr":""):"–";
 const warn=d=>d&&tageBis(d)<=30?`<span class="tag" style="color:var(--rot);border-color:var(--rot)">${tageBis(d)<0?"überfällig":"bald fällig"}</span>`:"";
-function autoView(){const adm=me.rolle==="haupt",fl=A.filter(a=>a.kategorie===fk&&a.standort===fo),ids=fl.map(a=>a.id),aN=id=>(A.find(a=>a.id===id)||{}).name||"?",
+function autoView(){const adm=me.rolle==="haupt",fl=A.filter(a=>a.kategorie===fk&&(fk!=="pkw"||a.standort===fo)),ids=fl.map(a=>a.id),aN=id=>(A.find(a=>a.id===id)||{}).name||"?",
  l=B.filter(b=>ids.includes(b.auto_id)&&b.datum>=heute()),
  ev=[...B.filter(b=>ids.includes(b.auto_id)).map(b=>({datum:b.datum,t:b.von.slice(0,5)+" "+aN(b.auto_id)})),...fl.flatMap(a=>[a.hu_datum&&{datum:a.hu_datum,t:"HU "+a.name},a.sp_datum&&{datum:a.sp_datum,t:"SP "+a.name}].filter(Boolean))];
- return `<h2 style="margin:0 0 10px">Fahrzeugkalender</h2>`+sub(FK,fk,"fk")+sub(FO,fo,"fo")+errp()+
- (adm?`<div class="card"><h2>Fahrzeug hinzufügen (${esc(FK.find(x=>x[0]===fk)[1])}, ${esc(FO.find(x=>x[0]===fo)[1])})</h2><div class="grid"><div><label>Name / Modell</label><input id="an"></div><div><label>Kennzeichen</label><input id="ak"></div>
+ return `<h2 style="margin:0 0 10px">Fahrzeugkalender</h2>`+sub(FK,fk,"fk")+(fk==="pkw"?sub(FO,fo,"fo"):"")+errp()+
+ (adm?`<div class="card"><h2>Fahrzeug hinzufügen (${esc(FK.find(x=>x[0]===fk)[1])}${fk==="pkw"?", "+esc(FO.find(x=>x[0]===fo)[1]):""})</h2><div class="grid"><div><label>Name / Modell</label><input id="an"></div><div><label>Kennzeichen</label><input id="ak"></div>
  <div><label>HU Datum</label><input id="nhd" type="date"></div><div><label>HU Uhrzeit</label><input id="nhz" type="time"></div><div><label>SP Datum</label><input id="nsd" type="date"></div><div><label>SP Uhrzeit</label><input id="nsz" type="time"></div></div>
  <button class="p" onclick="addAuto()">Fahrzeug speichern</button></div>`:"")+
  `<div class="card"><h2>Fahrzeuge, HU und SP</h2>${fl.length?fl.map(a=>adm?`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row"><b>${esc(a.name)} ${esc(a.kennzeichen||"")}</b><button class="s" onclick="delAuto('${a.id}')">Löschen</button></div>
@@ -269,7 +269,7 @@ function autoView(){const adm=me.rolle==="haupt",fl=A.filter(a=>a.kategorie===fk
  <div class="card"><h2>Kommende Buchungen</h2>${l.length?l.map(b=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(aN(b.auto_id))}</b> · ${dDE(b.datum)}, ${esc(b.von.slice(0,5))}–${esc(b.bis.slice(0,5))} Uhr<br><span class="mut">${esc(b.wer)}${b.zweck?" · "+esc(b.zweck):""}</span></span>${adm||b.user_id===me.id?`<button class="s" onclick="delBuch('${b.id}')">Löschen</button>`:""}</div>`).join(""):'<p class="mut">Keine Buchungen.</p>'}</div>`}
 function zeigeBelegt(){const a=$("#ba"),d=$("#bd"),h=$("#bh");if(!a||!h)return;const l=B.filter(b=>b.auto_id===a.value&&b.datum===d.value);
  h.innerHTML=!d.value?"":l.length?"Schon belegt: "+l.map(b=>`${esc(b.von.slice(0,5))}–${esc(b.bis.slice(0,5))} (${esc(b.wer)})`).join(", "):"An diesem Tag ist das Fahrzeug noch frei."}
-async function addAuto(){const g=i=>$("#"+i).value||null,a={name:$("#an").value.trim(),kennzeichen:g("ak"),kategorie:fk,standort:fo,hu_datum:g("nhd"),hu_zeit:g("nhz"),sp_datum:g("nsd"),sp_zeit:g("nsz")};
+async function addAuto(){const g=i=>$("#"+i).value||null,a={name:$("#an").value.trim(),kennzeichen:g("ak"),kategorie:fk,standort:fk==="pkw"?fo:"sonstige",hu_datum:g("nhd"),hu_zeit:g("nhz"),sp_datum:g("nsd"),sp_zeit:g("nsz")};
  if(!a.name){err="Bitte Name oder Modell eingeben.";return render()}await aktion(sb.from("autos").insert(a))}
 async function saveTermine(id){const g=p=>$(p+id).value||null;await aktion(sb.from("autos").update({hu_datum:g("#hd"),hu_zeit:g("#hz"),sp_datum:g("#sd"),sp_zeit:g("#sz")}).eq("id",id))}
 async function delAuto(id){if(confirm("Fahrzeug und alle Buchungen löschen?"))await aktion(sb.from("autos").delete().eq("id",id))}
