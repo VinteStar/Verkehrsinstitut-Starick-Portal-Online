@@ -116,6 +116,7 @@ async function laden(){
   const r=await Promise.all(q);const bad=r.find(x=>x.error);if(bad)err=msg(bad.error);
   K=r[0].data||[];T=r[1].data||[];if(isTeam(me)){V=r[2].data||[];A=r[3].data||[];B=r[4].data||[]}P=isSchule(me)?(r[r.length-1].data||[]):[me];
   const bl=await sb.rpc("kurs_belegung");BEL={};(bl.data||[]).forEach(x=>BEL[x.kurs_id]=x.belegt);
+  const fs=await sb.from("fahrstunden").select("*").order("datum").order("von");S=fs.data||[];
   const m=getP(me.id);if(m)me=m;render()}
 async function aktion(p){const {error}=await p;err=error?msg(error):"";await laden()}
 if(konfiguriert)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
@@ -174,9 +175,9 @@ const configView=()=>`<div class="card"><h2>Einrichtung fehlt</h2><p>Bitte trage
 
 /* ---- Fahrschule ---- */
 function schoolView(){
- const t=[["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["konto","Mein Konto"]];
+ const t=[["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["konto","Mein Konto"]];
  return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';ok='';hinweis='';neu=null;render()">${l}</button>`).join("")}</nav>`+
- (tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="auto"?autoView():maView())}
+ (tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
 function studentList(){const l=P.filter(u=>u.rolle==="schueler");
  return `<div class="card"><h2>Fahrschüler (${l.length})</h2>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>E-Mail</th><th>Klassen</th><th>Theorie-Stand</th><th></th></tr>
  ${l.map(u=>`<tr><td>${esc(u.vorname)} ${esc(u.nachname)}</td><td>${esc(u.email)}</td><td>${esc(u.will.join(", "))}</td><td>${bar(progress(u))}</td><td><button class="s" onclick="selS='${u.id}';render()">Öffnen</button></td></tr>`).join("")}</table></div>`:`<p class="mut">Noch keine Fahrschüler. Sie registrieren sich über den QR-Code in der Fahrschule.</p>`}</div>`}
@@ -204,10 +205,10 @@ function courseView(){
  ${T.filter(x=>x.kurs_id===c.id).map(x=>{const u=getP(x.user_id);return u?`<div class="chk"><input type="checkbox" ${x.anwesend?"checked":""} onchange="anw('${c.id}','${x.user_id}',this.checked)" aria-label="Anwesend"> ${esc(u.vorname)} ${esc(u.nachname)} <button class="s" onclick="rem('${c.id}','${x.user_id}')">Entfernen</button></div>`:""}).join("")}
  <div class="chk"><select id="z${c.id}" style="max-width:260px"><option value="">Fahrschüler zuordnen …</option>${stu.filter(u=>!T.some(x=>x.kurs_id===c.id&&x.user_id===u.id)).map(u=>`<option value="${u.id}">${esc(u.vorname)} ${esc(u.nachname)}</option>`).join("")}</select><button class="s" onclick="zuord('${c.id}')">Zuordnen</button></div></div>`).join(""):'<p class="mut">Noch keine Kurse eingetragen.</p>'}</div>`}
 function fillT(){const k=$("#ck").value;$("#ct").innerHTML=(THEMEN[k]||[]).map(t=>`<option>${esc(t)}</option>`).join("")}
-function cal(ev=K.map(c=>({datum:c.datum,t:hh(c)+" "+c.klasse}))){const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+function cal(ev=K.map(c=>({datum:c.datum,t:hh(c)+" "+c.klasse})),kl=false){const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
  let h=["Mo","Di","Mi","Do","Fr","Sa","So"].map(d=>`<div class="h">${d}</div>`).join("")+"<div></div>".repeat(first);
  for(let d=1;d<=days;d++){const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-  h+=`<div>${d}${ev.filter(c=>c.datum===iso).map(c=>`<b title="${esc(c.t)}">${esc(c.t)}</b>`).join("")}</div>`}
+  h+=`<div${kl?` onclick="selTag='${iso}';render()" style="cursor:pointer${selTag===iso?";outline:2px solid var(--gelb)":""}"`:""}>${d}${ev.filter(c=>c.datum===iso).map(c=>`<b title="${esc(c.t)}">${esc(c.t)}</b>`).join("")}</div>`}
  return `<div class="cal">${h}</div>`}
 async function addKurs(){const c={klasse:$("#ck").value,thema:$("#ct").value,datum:$("#cd").value,zeit:$("#cz").value,art:$("#ca").value};
  c.ort=c.art==="online"?null:$("#co").value;c.plaetze=$("#cp").value?parseInt($("#cp").value,10):null;
@@ -222,8 +223,8 @@ async function anw(id,u,v){await aktion(sb.from("teilnahmen").update({anwesend:v
 const navM=()=>`<div><button class="s" onclick="calM.setMonth(calM.getMonth()-1);render()">‹</button> <b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b> <button class="s" onclick="calM.setMonth(calM.getMonth()+1);render()">›</button></div>`;
 const errp=()=>err?`<p class="err" role="alert">${esc(err)}</p>`:"";
 const nm=u=>`${u.vorname} ${u.nachname}`.trim();
-function teamView(){const t=[["ver","Veranstaltungen"],["auto","Fahrzeugkalender"],["konto","Mein Konto"]];
- return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';err='';ok='';hinweis='';render()">${l}</button>`).join("")}</nav>`+(tab==="ver"?veranstView():tab==="auto"?autoView():kontoView())}
+function teamView(){const t=[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["konto","Mein Konto"]];
+ return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';err='';ok='';hinweis='';render()">${l}</button>`).join("")}</nav>`+(tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
 async function fn(body){const {data,error}=await sb.functions.invoke("mitarbeiter",{body});
  if(error){let m=error.message;try{const j=await error.context.json();m=j.fehler||m}catch(e){}throw new Error(m)}
  if(data&&data.fehler)throw new Error(data.fehler);return data}
@@ -280,6 +281,33 @@ async function buche(){const b={auto_id:$("#ba").value,datum:$("#bd").value,von:
  await aktion(sb.from("auto_buchungen").insert(b))}
 async function delBuch(id){await aktion(sb.from("auto_buchungen").delete().eq("id",id))}
 
+/* ---- Fahrstunden (freie Zeiten der Fahrlehrer) ---- */
+let S=[],selTag=new Date().toISOString().slice(0,10),fsL=null;
+const t5=x=>String(x||"").slice(0,5);
+const wd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short"});
+function fsTeacher(lid,adm){const my=S.filter(x=>x.lehrer_id===lid),day=my.filter(x=>x.datum===selTag);
+ const ev=my.map(x=>({datum:x.datum,t:t5(x.von)+" "+(x.schueler_id?(x.schueler_name||"belegt"):"frei")}));
+ return errp()+`<div class="card"><div class="row"><h2>Kalender</h2>${navM()}</div><p class="mut" style="margin:0 0 8px">Auf einen Tag klicken, um Zeiten anzusehen${adm?"":" oder einzutragen"}.</p>${cal(ev,true)}</div>
+ <div class="card"><h2>${wd(selTag)}, ${dDE(selTag)}</h2>${day.length?day.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${t5(x.von)}–${t5(x.bis)} Uhr</b> ${x.schueler_id?`<span class="tag on">belegt: ${esc(x.schueler_name||"Fahrschüler")}</span>`:'<span class="tag ok">frei</span>'}</span><button class="s" onclick="delSlot('${x.id}')">Löschen</button></div>`).join(""):'<p class="mut">An diesem Tag ist nichts eingetragen.</p>'}
+ ${adm?"":`<h3>Freie Zeit eintragen</h3><div class="grid"><div><label>Von</label><input id="sv" type="time"></div><div><label>Bis</label><input id="sbis" type="time"></div><div><label>Wochen (1 = nur dieser Tag)</label><input id="sw" type="number" min="1" max="26" value="1"></div></div><button class="p" onclick="addSlot()">Eintragen</button>`}</div>`}
+async function addSlot(){const von=$("#sv").value,bis=$("#sbis").value,n=Math.min(26,Math.max(1,parseInt($("#sw").value,10)||1));
+ if(!von||!bis){err="Bitte Von und Bis angeben.";return render()}
+ if(bis<=von){err="Die Endzeit muss nach der Startzeit liegen.";return render()}
+ if(selTag<heute()){err="Das Datum liegt in der Vergangenheit.";return render()}
+ const rows=[];for(let i=0;i<n;i++){const d=new Date(selTag+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+7*i);rows.push({lehrer_id:me.id,lehrer_name:nm(me),datum:d.toISOString().slice(0,10),von,bis})}
+ const bad=rows.find(r=>S.some(x=>x.lehrer_id===me.id&&x.datum===r.datum&&t5(x.von)<r.bis&&t5(x.bis)>r.von));
+ if(bad){err="Am "+dDE(bad.datum)+" überschneidet sich die Zeit mit einem vorhandenen Eintrag.";return render()}
+ err="";await aktion(sb.from("fahrstunden").insert(rows))}
+async function delSlot(id){const x=S.find(q=>q.id===id);if(!confirm(x&&x.schueler_id?"Ein Fahrschüler hat sich hier eingetragen. Der Eintrag wird mit dem Termin gelöscht. Fortfahren?":"Eintrag löschen?"))return;
+ await aktion(sb.from("fahrstunden").delete().eq("id",id))}
+function fsAdmin(){const l=P.filter(u=>u.rolle==="mitarbeiter");if(!fsL||!getP(fsL))fsL=l[0]?l[0].id:null;
+ return `<h2 style="margin:0 0 10px">Fahrstunden der Fahrlehrer</h2>`+(l.length?`<nav>${l.map(u=>`<button class="${fsL===u.id?"on":""}" onclick="fsL='${u.id}';render()">${esc(nm(u))}</button>`).join("")}</nav>`+fsTeacher(fsL,true):'<p class="mut">Noch keine Mitarbeiter angelegt.</p>')}
+function fsStudent(){const t=heute(),mine=S.filter(x=>x.schueler_id===me.id&&x.datum>=t),free=S.filter(x=>!x.schueler_id&&x.datum>=t);
+ return `<div class="card"><h2>Meine Fahrstunden</h2>${mine.length?mine.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}</span>${x.datum>t?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich</small>'}</div>`).join(""):'<p class="mut">Du hast noch keine Fahrstunde eingetragen.</p>'}</div>
+ <div class="card"><h2>Freie Fahrstunden</h2>${free.length?free.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):'<p class="mut">Zurzeit sind keine freien Zeiten eingetragen.</p>'}</div>`}
+async function slotBu(id){await aktion(sb.rpc("slot_buchen",{p_id:id}))}
+async function slotAb(id){if(confirm("Fahrstunde wirklich absagen?"))await aktion(sb.rpc("slot_stornieren",{p_id:id}))}
+
 /* ---- Daten sichern (Excel) ---- */
 function datenView(){return `<div class="card"><h2>Fahrschüler als Excel-Datei speichern</h2>
  <p class="mut">Die Dateien lassen sich direkt in Excel öffnen und liegen danach auf deinem PC. Die Daten selbst liegen sicher auf dem Server.</p>
@@ -329,7 +357,7 @@ function studentView(){const u=me,p=progress(u),today=new Date().toISOString().s
  return errp()+`<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Klassen: ${esc(u.will.join(", "))}</p>${THEORIE_FUER_SCHUELER?bar(p):""}</div>${THEORIE_FUER_SCHUELER?`
  <div class="card"><h2>Meine Theoriethemen</h2>${themenListe(u)}</div>
  <div class="card"><h2>Meine Kurse</h2>${mine.length?mine.map(c=>{const q=T.find(x=>x.kurs_id===c.id&&x.user_id===u.id);return `<div class="chk">${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${q.anwesend?'<span class="tag ok">anwesend</span>':'<span class="tag on">angemeldet</span>'} ${!q.anwesend&&c.datum>=today?(abmeldbar(c)?`<button class="s" onclick="abm('${c.id}')">Abmelden</button>`:'<small class="mut">Abmeldung nicht mehr möglich</small>'):""}</div>`}).join(""):'<p class="mut">Du bist noch für keinen Kurs angemeldet.</p>'}</div>
- <div class="card"><h2>Kurse zum Eintragen</h2>${free.length?free.map(c=>`<div class="row" style="padding:6px 0"><span>${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)}</span>${platzTxt(c)?`<small class="mut">${platzTxt(c)}</small> `:""}${frei(c)===0?"":`<button class="s" onclick="anm('${c.id}')">Eintragen</button>`}</div>`).join(""):'<p class="mut">Zurzeit gibt es keine Kurse für deine offenen Themen.</p>'}</div>`:""}`+kontoView()}
+ <div class="card"><h2>Kurse zum Eintragen</h2>${free.length?free.map(c=>`<div class="row" style="padding:6px 0"><span>${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)}</span>${platzTxt(c)?`<small class="mut">${platzTxt(c)}</small> `:""}${frei(c)===0?"":`<button class="s" onclick="anm('${c.id}')">Eintragen</button>`}</div>`).join(""):'<p class="mut">Zurzeit gibt es keine Kurse für deine offenen Themen.</p>'}</div>`:""}`+fsStudent()+kontoView()}
 async function anm(id){await aktion(sb.from("teilnahmen").insert({kurs_id:id,user_id:me.id}))}
 async function abm(id){await aktion(sb.from("teilnahmen").delete().match({kurs_id:id,user_id:me.id}))}
 
