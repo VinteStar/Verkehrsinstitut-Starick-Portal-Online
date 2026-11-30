@@ -60,6 +60,10 @@ const THEMEN = {
   BE:["Zusatzstoff BE 1"],C:["Zusatzstoff C 1","Zusatzstoff C 2"],CE:["Zusatzstoff CE 1"]
 };
 const KLASSEN=Object.keys(THEMEN);
+const KURSE_FUER_SCHUELER=false; // true = Fahrschüler sehen Kurse und Lernstand (erst bei Online-Unterricht einschalten)
+const FZ_ARTEN=["Pkw","Lkw","Motorrad","Anhänger"];
+const FZ_ORTE=["Cottbus","Forst (Lausitz)","Sonstige"];
+const THEORIE_FUER_SCHUELER=false; // auf true setzen, sobald Theoriekurse für Fahrschüler sichtbar sein sollen
 const ABMELDE_TAGE=1; // ab 1 Tag vor dem Kurs keine Abmeldung mehr (muss zur Datenbank-Regel in Teil 5 passen)
 const ORTE=["Forst","Cottbus"];
 /* ========================================== */
@@ -170,7 +174,7 @@ const configView=()=>`<div class="card"><h2>Einrichtung fehlt</h2><p>Bitte trage
 
 /* ---- Fahrschule ---- */
 function schoolView(){
- const t=[["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["auto","Autokalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["konto","Mein Konto"]];
+ const t=[["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["konto","Mein Konto"]];
  return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';ok='';hinweis='';neu=null;render()">${l}</button>`).join("")}</nav>`+
  (tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="auto"?autoView():maView())}
 function studentList(){const l=P.filter(u=>u.rolle==="schueler");
@@ -218,7 +222,7 @@ async function anw(id,u,v){await aktion(sb.from("teilnahmen").update({anwesend:v
 const navM=()=>`<div><button class="s" onclick="calM.setMonth(calM.getMonth()-1);render()">‹</button> <b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b> <button class="s" onclick="calM.setMonth(calM.getMonth()+1);render()">›</button></div>`;
 const errp=()=>err?`<p class="err" role="alert">${esc(err)}</p>`:"";
 const nm=u=>`${u.vorname} ${u.nachname}`.trim();
-function teamView(){const t=[["ver","Veranstaltungen"],["auto","Autokalender"],["konto","Mein Konto"]];
+function teamView(){const t=[["ver","Veranstaltungen"],["auto","Fahrzeugkalender"],["konto","Mein Konto"]];
  return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';err='';ok='';hinweis='';render()">${l}</button>`).join("")}</nav>`+(tab==="ver"?veranstView():tab==="auto"?autoView():kontoView())}
 async function fn(body){const {data,error}=await sb.functions.invoke("mitarbeiter",{body});
  if(error){let m=error.message;try{const j=await error.context.json();m=j.fehler||m}catch(e){}throw new Error(m)}
@@ -242,17 +246,37 @@ function veranstView(){const adm=me.rolle==="haupt",l=V.filter(v=>v.datum>=heute
 async function addVer(){const v={titel:$("#vt").value.trim(),datum:$("#vd").value,zeit:$("#vz").value||null,ort:$("#vo").value.trim()||null};
  if(!v.titel||!v.datum){err="Bitte Titel und Datum angeben.";return render()}await aktion(sb.from("veranstaltungen").insert(v))}
 async function delVer(id){if(confirm("Veranstaltung löschen?"))await aktion(sb.from("veranstaltungen").delete().eq("id",id))}
-function autoView(){const adm=me.rolle==="haupt",aN=id=>(A.find(a=>a.id===id)||{}).name||"?",l=B.filter(b=>b.datum>=heute());
- return errp()+(adm?`<div class="card"><h2>Auto hinzufügen</h2><div class="grid"><div><label>Name / Modell</label><input id="an"></div><div><label>Kennzeichen (optional)</label><input id="ak"></div></div><button class="p" onclick="addAuto()">Auto speichern</button>${A.map(a=>`<div class="row" style="padding:6px 0"><span>${esc(a.name)} ${esc(a.kennzeichen||"")}</span><button class="s" onclick="delAuto('${a.id}')">Löschen</button></div>`).join("")}</div>`:"")+
- `<div class="card"><h2>Auto eintragen</h2>${A.length?`<div class="grid"><div><label>Auto</label><select id="ba">${A.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></div><div><label>Datum</label><input id="bd" type="date"></div><div><label>Von</label><input id="bv" type="time"></div><div><label>Bis</label><input id="bb" type="time"></div><div><label>Zweck (optional)</label><input id="bz"></div></div><button class="p" onclick="buche()">Eintragen</button>`:'<p class="mut">Es sind noch keine Autos angelegt.</p>'}</div>
- <div class="card"><div class="row"><h2>Autokalender</h2>${navM()}</div>${cal(B.map(b=>({datum:b.datum,t:b.von.slice(0,5)+" "+aN(b.auto_id)})))}</div>
+let fzArt="Pkw",fzOrt="Cottbus",editA=null;
+const termTag=(l,d,z)=>{if(!d)return`<span class="tag off">${l}: nicht eingetragen</span>`;const t=tageBis(d),st=t<0?"color:var(--rot);border-color:var(--rot)":t<=30?"color:#b36b00;border-color:#b36b00":"";return`<span class="tag" style="${st}">${l}: ${dDE(d)}${z?" "+z.slice(0,5):""}${t<0?" (überfällig)":t<=30?" (in "+t+" Tagen)":""}</span>`};
+function fzNav(){return `<div class="card" style="padding:10px"><nav style="margin:0 0 8px">${FZ_ARTEN.map(x=>`<button class="${fzArt===x?"on":""}" onclick="fzArt='${x}';editA=null;err='';render()">${x}</button>`).join("")}</nav><nav style="margin:0">${FZ_ORTE.map(o=>`<button class="${fzOrt===o?"on":""}" onclick="fzOrt='${o}';editA=null;err='';render()">${o}</button>`).join("")}</nav></div>`}
+const FK=[["pkw","Pkw"],["lkw","Lkw"],["motorrad","Motorrad"],["anhaenger","Anhänger"]],FO=[["cottbus","Cottbus"],["forst","Forst (Lausitz)"],["sonstige","Sonstige"]];
+let fk="pkw",fo="cottbus";
+const sub=(arr,cur,v)=>`<nav>${arr.map(([k,l])=>`<button class="${cur===k?"on":""}" onclick="${v}='${k}';err='';render()">${l}</button>`).join("")}</nav>`;
+const fd=(d,z)=>d?dDE(d)+(z?", "+z.slice(0,5)+" Uhr":""):"–";
+const warn=d=>d&&tageBis(d)<=30?`<span class="tag" style="color:var(--rot);border-color:var(--rot)">${tageBis(d)<0?"überfällig":"bald fällig"}</span>`:"";
+function autoView(){const adm=me.rolle==="haupt",fl=A.filter(a=>a.kategorie===fk&&a.standort===fo),ids=fl.map(a=>a.id),aN=id=>(A.find(a=>a.id===id)||{}).name||"?",
+ l=B.filter(b=>ids.includes(b.auto_id)&&b.datum>=heute()),
+ ev=[...B.filter(b=>ids.includes(b.auto_id)).map(b=>({datum:b.datum,t:b.von.slice(0,5)+" "+aN(b.auto_id)})),...fl.flatMap(a=>[a.hu_datum&&{datum:a.hu_datum,t:"HU "+a.name},a.sp_datum&&{datum:a.sp_datum,t:"SP "+a.name}].filter(Boolean))];
+ return `<h2 style="margin:0 0 10px">Fahrzeugkalender</h2>`+sub(FK,fk,"fk")+sub(FO,fo,"fo")+errp()+
+ (adm?`<div class="card"><h2>Fahrzeug hinzufügen (${esc(FK.find(x=>x[0]===fk)[1])}, ${esc(FO.find(x=>x[0]===fo)[1])})</h2><div class="grid"><div><label>Name / Modell</label><input id="an"></div><div><label>Kennzeichen</label><input id="ak"></div>
+ <div><label>HU Datum</label><input id="nhd" type="date"></div><div><label>HU Uhrzeit</label><input id="nhz" type="time"></div><div><label>SP Datum</label><input id="nsd" type="date"></div><div><label>SP Uhrzeit</label><input id="nsz" type="time"></div></div>
+ <button class="p" onclick="addAuto()">Fahrzeug speichern</button></div>`:"")+
+ `<div class="card"><h2>Fahrzeuge, HU und SP</h2>${fl.length?fl.map(a=>adm?`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row"><b>${esc(a.name)} ${esc(a.kennzeichen||"")}</b><button class="s" onclick="delAuto('${a.id}')">Löschen</button></div>
+ <div class="grid"><div><label>HU Datum</label><input id="hd${a.id}" type="date" value="${a.hu_datum||""}"></div><div><label>HU Uhrzeit</label><input id="hz${a.id}" type="time" value="${(a.hu_zeit||"").slice(0,5)}"></div><div><label>SP Datum</label><input id="sd${a.id}" type="date" value="${a.sp_datum||""}"></div><div><label>SP Uhrzeit</label><input id="sz${a.id}" type="time" value="${(a.sp_zeit||"").slice(0,5)}"></div></div>
+ <button class="s" style="margin-top:8px" onclick="saveTermine('${a.id}')">Termine speichern</button></div>`:`<div class="row" style="padding:5px 0;border-top:1px solid var(--line)"><b>${esc(a.name)} ${esc(a.kennzeichen||"")}</b><span>HU ${fd(a.hu_datum,a.hu_zeit)} ${warn(a.hu_datum)} · SP ${fd(a.sp_datum,a.sp_zeit)} ${warn(a.sp_datum)}</span></div>`).join(""):'<p class="mut">In dieser Auswahl sind noch keine Fahrzeuge eingetragen.</p>'}</div>`+
+ `<div class="card"><h2>Fahrzeug buchen</h2>${fl.length?`<div class="grid"><div><label>Fahrzeug</label><select id="ba" onchange="zeigeBelegt()">${fl.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></div><div><label>Datum</label><input id="bd" type="date" onchange="zeigeBelegt()"></div><div><label>Von</label><input id="bv" type="time"></div><div><label>Bis</label><input id="bb" type="time"></div><div><label>Zweck (optional)</label><input id="bz"></div></div><p id="bh" class="mut" style="margin:8px 0 0"></p><button class="p" onclick="buche()">Eintragen</button>`:'<p class="mut">Zuerst muss ein Fahrzeug eingetragen werden.</p>'}</div>
+ <div class="card"><div class="row"><h2>Kalender</h2>${navM()}</div>${cal(ev)}</div>
  <div class="card"><h2>Kommende Buchungen</h2>${l.length?l.map(b=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(aN(b.auto_id))}</b> · ${dDE(b.datum)}, ${esc(b.von.slice(0,5))}–${esc(b.bis.slice(0,5))} Uhr<br><span class="mut">${esc(b.wer)}${b.zweck?" · "+esc(b.zweck):""}</span></span>${adm||b.user_id===me.id?`<button class="s" onclick="delBuch('${b.id}')">Löschen</button>`:""}</div>`).join(""):'<p class="mut">Keine Buchungen.</p>'}</div>`}
-async function addAuto(){const a={name:$("#an").value.trim(),kennzeichen:$("#ak").value.trim()||null};if(!a.name){err="Bitte einen Namen eingeben.";return render()}await aktion(sb.from("autos").insert(a))}
-async function delAuto(id){if(confirm("Auto und alle Buchungen löschen?"))await aktion(sb.from("autos").delete().eq("id",id))}
+function zeigeBelegt(){const a=$("#ba"),d=$("#bd"),h=$("#bh");if(!a||!h)return;const l=B.filter(b=>b.auto_id===a.value&&b.datum===d.value);
+ h.innerHTML=!d.value?"":l.length?"Schon belegt: "+l.map(b=>`${esc(b.von.slice(0,5))}–${esc(b.bis.slice(0,5))} (${esc(b.wer)})`).join(", "):"An diesem Tag ist das Fahrzeug noch frei."}
+async function addAuto(){const g=i=>$("#"+i).value||null,a={name:$("#an").value.trim(),kennzeichen:g("ak"),kategorie:fk,standort:fo,hu_datum:g("nhd"),hu_zeit:g("nhz"),sp_datum:g("nsd"),sp_zeit:g("nsz")};
+ if(!a.name){err="Bitte Name oder Modell eingeben.";return render()}await aktion(sb.from("autos").insert(a))}
+async function saveTermine(id){const g=p=>$(p+id).value||null;await aktion(sb.from("autos").update({hu_datum:g("#hd"),hu_zeit:g("#hz"),sp_datum:g("#sd"),sp_zeit:g("#sz")}).eq("id",id))}
+async function delAuto(id){if(confirm("Fahrzeug und alle Buchungen löschen?"))await aktion(sb.from("autos").delete().eq("id",id))}
 async function buche(){const b={auto_id:$("#ba").value,datum:$("#bd").value,von:$("#bv").value,bis:$("#bb").value,zweck:$("#bz").value.trim()||null,user_id:me.id,wer:nm(me)};
  if(!b.datum||!b.von||!b.bis){err="Bitte Datum und Uhrzeiten angeben.";return render()}
  if(b.bis<=b.von){err="Die Endzeit muss nach der Startzeit liegen.";return render()}
- if(B.some(x=>x.auto_id===b.auto_id&&x.datum===b.datum&&x.von.slice(0,5)<b.bis&&x.bis.slice(0,5)>b.von)){err="Das Auto ist zu dieser Zeit schon belegt.";return render()}
+ if(B.some(x=>x.auto_id===b.auto_id&&x.datum===b.datum&&x.von.slice(0,5)<b.bis&&x.bis.slice(0,5)>b.von)){err="Das Fahrzeug ist zu dieser Zeit schon belegt.";return render()}
  await aktion(sb.from("auto_buchungen").insert(b))}
 async function delBuch(id){await aktion(sb.from("auto_buchungen").delete().eq("id",id))}
 
@@ -298,13 +322,14 @@ async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("
 
 /* ---- Fahrschüler-Portal ---- */
 function studentView(){const u=me,p=progress(u),today=new Date().toISOString().slice(0,10);
+ if(!KURSE_FUER_SCHUELER)return errp()+`<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Hier erscheinen bald deine Kurse und dein Lernstand.</p></div>`+kontoView();
  const open=needed(u).filter(x=>!done(u,x.k,x.t));
  const mine=K.filter(c=>T.some(q=>q.kurs_id===c.id&&q.user_id===u.id)).sort(byDate);
  const free=K.filter(c=>c.datum>=today&&!T.some(q=>q.kurs_id===c.id&&q.user_id===u.id)&&open.some(x=>x.k===c.klasse&&x.t===c.thema)).sort(byDate);
- return errp()+`<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Klassen: ${esc(u.will.join(", "))}</p>${bar(p)}</div>
+ return errp()+`<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Klassen: ${esc(u.will.join(", "))}</p>${THEORIE_FUER_SCHUELER?bar(p):""}</div>${THEORIE_FUER_SCHUELER?`
  <div class="card"><h2>Meine Theoriethemen</h2>${themenListe(u)}</div>
  <div class="card"><h2>Meine Kurse</h2>${mine.length?mine.map(c=>{const q=T.find(x=>x.kurs_id===c.id&&x.user_id===u.id);return `<div class="chk">${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${q.anwesend?'<span class="tag ok">anwesend</span>':'<span class="tag on">angemeldet</span>'} ${!q.anwesend&&c.datum>=today?(abmeldbar(c)?`<button class="s" onclick="abm('${c.id}')">Abmelden</button>`:'<small class="mut">Abmeldung nicht mehr möglich</small>'):""}</div>`}).join(""):'<p class="mut">Du bist noch für keinen Kurs angemeldet.</p>'}</div>
- <div class="card"><h2>Kurse zum Eintragen</h2>${free.length?free.map(c=>`<div class="row" style="padding:6px 0"><span>${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)}</span>${platzTxt(c)?`<small class="mut">${platzTxt(c)}</small> `:""}${frei(c)===0?"":`<button class="s" onclick="anm('${c.id}')">Eintragen</button>`}</div>`).join(""):'<p class="mut">Zurzeit gibt es keine Kurse für deine offenen Themen.</p>'}</div>`+kontoView()}
+ <div class="card"><h2>Kurse zum Eintragen</h2>${free.length?free.map(c=>`<div class="row" style="padding:6px 0"><span>${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)}</span>${platzTxt(c)?`<small class="mut">${platzTxt(c)}</small> `:""}${frei(c)===0?"":`<button class="s" onclick="anm('${c.id}')">Eintragen</button>`}</div>`).join(""):'<p class="mut">Zurzeit gibt es keine Kurse für deine offenen Themen.</p>'}</div>`:""}`+kontoView()}
 async function anm(id){await aktion(sb.from("teilnahmen").insert({kurs_id:id,user_id:me.id}))}
 async function abm(id){await aktion(sb.from("teilnahmen").delete().match({kurs_id:id,user_id:me.id}))}
 
