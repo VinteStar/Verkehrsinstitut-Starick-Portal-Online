@@ -117,7 +117,9 @@ async function laden(){
   K=r[0].data||[];T=r[1].data||[];if(isTeam(me)){V=r[2].data||[];A=r[3].data||[];B=r[4].data||[]}P=isSchule(me)?(r[r.length-1].data||[]):[me];
   const bl=await sb.rpc("kurs_belegung");BEL={};(bl.data||[]).forEach(x=>BEL[x.kurs_id]=x.belegt);
   const fs=await sb.from("fahrstunden").select("*").order("datum").order("von");S=fs.data||[];if(me.rolle==="schueler"){const ml=await sb.rpc("mein_lehrer");MEINL=ml.data||""}
-  const m=getP(me.id);if(m)me=m;render()}
+  const m=getP(me.id);if(m)me=m;
+  if(!isSchule(me)){const pr=await sb.from("profiles").select("*").eq("id",me.id).single();if(pr.data)me=pr.data}
+  render()}
 async function aktion(p){const {error}=await p;err=error?msg(error):"";await laden()}
 if(konfiguriert)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
   if(ev==="INITIAL_SESSION")lade=false;
@@ -317,9 +319,9 @@ function ics(id){const x=S.find(q=>q.id===id),stamp=new Date().toISOString().rep
  dl("Fahrstunde_"+x.datum+".ics",L.join("\r\n"),"text/calendar;charset=utf-8")}
 function fsStudent(){const t=heute(),mine=S.filter(x=>x.schueler_id===me.id&&x.datum>=t),free=S.filter(x=>!x.schueler_id&&x.datum>=t);
  const kl=x=>x.klasse?` · Klasse ${esc(x.klasse)}`:"";
- return `<div class="card"><h2>Meine Fahrstunden</h2>${mine.length?mine.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}${kl(x)}</span>${x.datum>t?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich</small>'}</div>
+ return `<div class="card"><div class="row"><h2>Meine Fahrstunden</h2><button class="s" onclick="laden()">Aktualisieren</button></div>${mine.length?mine.map(x=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}${kl(x)}</span>${x.datum>t?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich</small>'}</div>
  <div style="margin-top:6px"><button class="s" onclick="window.open(gcal('${x.id}'),'_blank','noopener')">Google Kalender</button> <button class="s" onclick="ics('${x.id}')">Apple / Outlook (.ics)</button></div></div>`).join(""):'<p class="mut">Du hast noch keine Fahrstunde eingetragen.</p>'}</div>
- <div class="card"><h2>Freie Fahrstunden</h2>${!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>':`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>`+(free.length?free.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):'<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen.</p>')}</div>`}
+ <div class="card"><h2>Freie Fahrstunden</h2>${!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>':`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>`+(free.length?free.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):`<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen (Klasse ${esc(me.will.join(", "))}).</p>`)}</div>`}
 async function zuordL(id){await aktion(sb.rpc("lehrer_zuordnen",{p_schueler:id,p_lehrer:$("#zl").value||null}))}
 async function slotBu(id){await aktion(sb.rpc("slot_buchen",{p_id:id}))}
 async function slotAb(id){if(confirm("Fahrstunde wirklich absagen?"))await aktion(sb.rpc("slot_stornieren",{p_id:id}))}
