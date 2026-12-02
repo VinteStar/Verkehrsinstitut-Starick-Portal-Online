@@ -116,11 +116,60 @@ tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
  .cal em{display:none}
  .mn b{min-width:0}
 }
+.ic{position:relative;background:transparent;border:1px solid var(--line);border-radius:50%;width:38px;height:38px;display:grid;place-items:center;cursor:pointer;color:var(--blau)}
+.ic:hover{background:var(--soft)}
+.nb{font-style:normal;display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 5px;border-radius:9px;background:#25a244;color:#fff;font-size:.7rem;font-weight:700;text-align:center;vertical-align:middle}
+.ic .nb{position:absolute;top:-5px;right:-5px}
+nav .nb{margin-left:6px}
+.av.big{width:72px;height:72px;font-size:1.3rem}
+img.av{object-fit:cover}
+.prof{display:flex;align-items:center;gap:16px;margin:8px 0}
+.fbtn{display:inline-block;background:var(--soft);color:var(--blau);border-radius:9px;padding:7px 13px;cursor:pointer;font-weight:600;font-size:.88rem;margin:0}
+.chat{--bme:#d9fdd3;--bme-t:#0e1a2e;display:grid;grid-template-columns:minmax(260px,340px) 1fr;height:calc(100dvh - 190px);min-height:480px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--sh)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chat{--bme:#1f5a3a;--bme-t:#e7ecf6}}
+.cl{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.cls{padding:10px;border-bottom:1px solid var(--line)}
+#clist{overflow-y:auto;flex:1}
+.ci{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:12px 14px;cursor:pointer;color:var(--tx)}
+.ci:hover,.ci.on{background:var(--soft)}
+.cn{display:flex;flex-direction:column;min-width:0;flex:1}
+.cn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn span{color:var(--mut);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.ct time{font-size:.74rem;color:var(--mut)}
+.cm{display:flex;flex-direction:column;min-height:0;min-width:0}
+.cempty{flex:1;display:grid;place-items:center;text-align:center;color:var(--mut)}
+.chd{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+.cback{display:none;font-size:1.3rem;padding:2px 12px}
+.cmsgs{flex:1;overflow-y:auto;padding:14px 16px;background:color-mix(in srgb,var(--bg) 60%,var(--soft));display:flex;flex-direction:column;gap:4px}
+.msep{text-align:center;margin:10px 0 6px}
+.msep span{background:var(--card);color:var(--mut);font-size:.76rem;padding:3px 12px;border-radius:99px;box-shadow:var(--sh)}
+.mrow{display:flex}
+.mrow.me{justify-content:flex-end}
+.mb{max-width:78%;background:var(--card);color:var(--tx);padding:7px 11px 5px;border-radius:12px 12px 12px 3px;box-shadow:0 1px 1px rgba(0,0,0,.08);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.mrow.me .mb{background:var(--bme);color:var(--bme-t);border-radius:12px 12px 3px 12px}
+.mb b{display:block;font-size:.78rem;color:var(--blau);margin-bottom:1px}
+.mb time{display:block;text-align:right;font-size:.68rem;color:var(--mut);margin-top:2px}
+.cinp{display:flex;align-items:flex-end;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}
+#cin{flex:1;resize:none;max-height:120px;padding:10px 14px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--tx);font:inherit;line-height:1.35}
+#cin:focus{outline:0;border-color:var(--blau)}
+.send{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:#25a244;color:#fff;display:grid;place-items:center;cursor:pointer}
+.send:hover{filter:brightness(1.08)}
+@media (max-width:640px){
+ .chat{grid-template-columns:1fr;height:calc(100dvh - 150px)}
+ .chat.open .cl{display:none}.chat:not(.open) .cm{display:none}
+ .cback{display:inline-block}
+ .mb{max-width:86%}
+}
+#druck .anw{text-align:left}
+#druck .anw table{width:100%;border-collapse:collapse;margin-top:14px}
+#druck .anw th,#druck .anw td{border:1px solid #000;padding:9px 8px;text-align:left;font-size:14px}
+#druck .anw h1{font-size:24px}#druck .anw h2{font-size:18px;margin:6px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="hin"><div class="brand"><div><b>Verkehrsinstitut Starick</b><small>Fahrschulportal<span class="ort"> · Forst (Lausitz)</span></small></div></div><div class="usr"><span id="who"></span><button id="out" hidden onclick="logout()">Abmelden</button></div></div></header>
+<header><div class="hin"><div class="brand"><div><b>Verkehrsinstitut Starick</b><small>Fahrschulportal<span class="ort"> · Forst (Lausitz)</span></small></div></div><div class="usr"><button id="chatbtn" class="ic" hidden onclick="chatOeffnen()" aria-label="Chat öffnen"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg><i class="nb" id="cbadge" hidden></i></button><span id="who"></span><button id="out" hidden onclick="logout()">Abmelden</button></div></div></header>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -142,6 +191,8 @@ const FZ_ORTE=["Cottbus","Forst (Lausitz)","Sonstige"];
 const THEORIE_FUER_SCHUELER=false; // auf true setzen, sobald Theoriekurse für Fahrschüler sichtbar sein sollen
 const ABMELDE_TAGE=1; // ab 1 Tag vor dem Kurs keine Abmeldung mehr (muss zur Datenbank-Regel in Teil 5 passen)
 const ORTE=["Forst","Cottbus"];
+const KURSCHAT_FUER_ALLE=false;     // Chats in Kursen: false = nur im Admin-Account (bei true auch SQL-Teil 13 anpassen)
+const ANWESENHEIT_FUER_ALLE=false;  // Anwesenheitsliste: false = nur im Admin-Account
 /* ========================================== */
 const konfiguriert=!SUPABASE_URL.startsWith("HIER")&&!SUPABASE_KEY.startsWith("HIER");
 const sb=konfiguriert?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
@@ -183,10 +234,10 @@ const ort=c=>c.art==="online"?"Online":"Vor Ort – "+esc(c.ort);
 
 /* ---- Daten laden ---- */
 async function start(session){
-  if(!session){me=null;P=[];K=[];T=[];return render()}
+  if(!session){me=null;P=[];K=[];T=[];chatReset();return render()}
   const {data,error}=await sb.from("profiles").select("*").eq("id",session.user.id).single();
   if(error||!data){err="Dein Profil konnte nicht geladen werden. Bitte melde dich erneut an.";await sb.auth.signOut();return render()}
-  me=data;PREF=(session.user.user_metadata&&session.user.user_metadata.kalender)||{};tab=isTeam(data)?"kal":"schueler";selS=null;pendingMail=null;err="";ok="";
+  me=data;PREF=(session.user.user_metadata&&session.user.user_metadata.kalender)||{};tab=isTeam(data)?"kal":"schueler";selS=null;editS=false;pendingMail=null;err="";ok="";
   hinweis=kamVonMail?"Danke, deine E-Mail-Adresse ist bestätigt.":"";
   await laden()}
 async function laden(){
@@ -200,6 +251,7 @@ async function laden(){
   const m=getP(me.id);if(m)me=m;
   if(!isSchule(me)){const pr=await sb.from("profiles").select("*").eq("id",me.id).single();if(pr.data)me=pr.data}
   if(me.rolle==="haupt")await ladeCodes();
+  if(!chatOK&&!chatErr)await ladeChat();
   render()}
 const neuCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,"0")).join("");
 async function ladeCodes(){qrErr="";const c=await sb.from("anmeldecodes").select("*");if(c.error){qrErr=c.error.message;return}
@@ -279,17 +331,14 @@ const configView=()=>`<div class="card"><h2>Einrichtung fehlt</h2><p>Bitte trage
 
 /* ---- Fahrschule ---- */
 function schoolView(){
- const t=[["kal","Kalender"],["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["konto","Mein Konto"]];
- return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';ok='';kok='';kerr='';zerr='';hinweis='';neu=null;render()">${l}</button>`).join("")}</nav>`+
- (tab==="kal"?kalView():tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
-function studentList(){const l=P.filter(u=>u.rolle==="schueler");
- return `<div class="card"><h2>Fahrschüler (${l.length})</h2>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>E-Mail</th><th>Klassen</th><th>Fahrlehrer</th><th>Theorie-Stand</th><th></th></tr>
- ${l.map(u=>`<tr><td>${esc(u.vorname)} ${esc(u.nachname)}</td><td>${esc(u.email)}</td><td>${esc(u.will.join(", "))}</td><td>${esc(getP(u.lehrer_id)?nm(getP(u.lehrer_id)):"–")}</td><td>${bar(progress(u))}</td><td><button class="s" onclick="selS='${u.id}';render()">Öffnen</button></td></tr>`).join("")}</table></div>`:`<p class="mut">Noch keine Fahrschüler. Sie registrieren sich über den QR-Code in der Fahrschule.</p>`}</div>`}
+ const t=[["kal","Kalender"],["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["chat","Chat"],["konto","Mein Konto"]];
+ return navBar(t)+
+ (tab==="kal"?kalView():tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="chat"?chatView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
 function studentDetail(u){
  const mine=K.filter(c=>T.some(x=>x.kurs_id===c.id&&x.user_id===u.id)).sort(byDate);
- return `<div class="card"><div class="row"><h2>${esc(u.vorname)} ${esc(u.nachname)}</h2><button class="s" onclick="selS=null;render()">Zurück zur Liste</button></div>
- <div class="grid"><div><label>E-Mail</label>${esc(u.email)}</div><div><label>Geburtsdatum</label>${dDE(u.geb)}</div><div><label>Wohnort</label>${esc(u.ort||"–")}</div><div><label>Telefon</label>${u.telefon?`<a href="tel:${esc(u.telefon)}">${esc(u.telefon)}</a>`:"–"}</div>
- <div><label>Hat bereits</label>${esc(u.hat.join(", ")||"keine")}</div><div><label>Will machen</label>${esc(u.will.join(", "))}</div></div></div>
+ return `<div class="card"><div class="row"><h2>${esc(u.vorname)} ${esc(u.nachname)}</h2><span><button class="s" onclick="selS=null;editS=false;render()">Zurück zur Liste</button> <button class="s" onclick="editS=!editS;err='';render()">${editS?"Bearbeiten beenden":"Bearbeiten"}</button>${me.rolle==="haupt"?` <button class="s" style="color:var(--rot)" onclick="delSchueler('${u.id}')">Fahrschüler löschen</button>`:""}</span></div>
+ ${editS?`<div><label>E-Mail</label>${esc(u.email)} <small class="mut">(kann nur der Fahrschüler selbst ändern)</small></div>${editForm(u)}`:`<div class="grid"><div><label>E-Mail</label>${esc(u.email)}</div><div><label>Geburtsdatum</label>${dDE(u.geb)}</div><div><label>Wohnort</label>${esc(u.ort||"–")}</div><div><label>Telefon</label>${u.telefon?`<a href="tel:${esc(u.telefon)}">${esc(u.telefon)}</a>`:"–"}</div>
+ <div><label>Hat bereits</label>${esc(u.hat.join(", ")||"keine")}</div><div><label>Will machen</label>${esc(u.will.join(", "))}</div></div>`}</div>
  <div class="card"><h2>Fahrlehrer</h2><div class="row" style="justify-content:flex-start"><select id="zl" style="max-width:280px"><option value="">– keiner –</option>${P.filter(x=>x.rolle==="mitarbeiter").map(x=>`<option value="${x.id}" ${u.lehrer_id===x.id?"selected":""}>${esc(nm(x))}</option>`).join("")}</select><button class="s" onclick="zuordL('${u.id}')">Zuordnen</button></div>${errp()}</div>
  <div class="card"><h2>Theoriethemen</h2>${themenListe(u)}</div>
  <div class="card"><h2>Angemeldete Kurse</h2>${mine.length?mine.map(c=>`<div class="chk">${dDE(c.datum)} ${esc(hh(c))} · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${T.find(x=>x.kurs_id===c.id&&x.user_id===u.id).anwesend?'<span class="tag ok">anwesend</span>':""}</div>`).join(""):'<p class="mut">Noch keine Kurse.</p>'}</div>`}
@@ -306,7 +355,7 @@ function courseView(){
  <button class="p" onclick="addKurs()">Kurs speichern</button>${err?`<p class="err" role="alert">${esc(err)}</p>`:""}</div>
  <div class="card"><div class="row"><h2>Kalender</h2>${navM()}</div>${cal()}</div>
  <div class="card"><h2>Alle Kurse</h2>${ks.length?ks.map(c=>`<div style="border-top:1px solid var(--line);padding:10px 0">
- <div class="row"><div><b>${esc(c.klasse)} · ${esc(c.thema)}</b><br><span class="mut">${dDE(c.datum)}, ${esc(hh(c))} Uhr · ${ort(c)} · ${c.plaetze==null?"unbegrenzt":(BEL[c.id]||0)+" von "+c.plaetze+" Plätzen belegt"}</span></div><button class="s" onclick="delKurs('${c.id}')">Löschen</button></div>
+ <div class="row"><div><b>${esc(c.klasse)} · ${esc(c.thema)}</b><br><span class="mut">${dDE(c.datum)}, ${esc(hh(c))} Uhr · ${ort(c)} · ${c.plaetze==null?"unbegrenzt":(BEL[c.id]||0)+" von "+c.plaetze+" Plätzen belegt"}</span></div><span>${anwOk()?`<select id="af${c.id}" style="width:auto;padding:6px 8px" aria-label="Format der Anwesenheitsliste"><option value="pdf">PDF</option><option value="xlsx">Excel</option></select> <button class="s" onclick="anwListe('${c.id}')">Anwesenheitsliste</button> `:""}<button class="s" onclick="delKurs('${c.id}')">Löschen</button></span></div>
  ${T.filter(x=>x.kurs_id===c.id).map(x=>{const u=getP(x.user_id);return u?`<div class="chk"><input type="checkbox" ${x.anwesend?"checked":""} onchange="anw('${c.id}','${x.user_id}',this.checked)" aria-label="Anwesend"> ${esc(u.vorname)} ${esc(u.nachname)} <button class="s" onclick="rem('${c.id}','${x.user_id}')">Entfernen</button></div>`:""}).join("")}
  <div class="chk"><select id="z${c.id}" style="max-width:260px"><option value="">Fahrschüler zuordnen …</option>${stu.filter(u=>!T.some(x=>x.kurs_id===c.id&&x.user_id===u.id)).map(u=>`<option value="${u.id}">${esc(u.vorname)} ${esc(u.nachname)}</option>`).join("")}</select><button class="s" onclick="zuord('${c.id}')">Zuordnen</button></div></div>`).join(""):'<p class="mut">Noch keine Kurse eingetragen.</p>'}</div>`}
 function fillT(){const k=$("#ck").value;$("#ct").innerHTML=(THEMEN[k]||[]).map(t=>`<option>${esc(t)}</option>`).join("")}
@@ -328,8 +377,8 @@ async function anw(id,u,v){await aktion(sb.from("teilnahmen").update({anwesend:v
 const navM=()=>`<div class="mn"><button class="s" aria-label="Vorheriger Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()">‹</button><b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b><button class="s" aria-label="Nächster Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()">›</button></div>`;
 const errp=()=>err?`<p class="err" role="alert">${esc(err)}</p>`:"";
 const nm=u=>`${u.vorname} ${u.nachname}`.trim();
-function teamView(){const t=[["kal","Kalender"],["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["konto","Mein Konto"]];
- return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';err='';ok='';kok='';kerr='';zerr='';hinweis='';render()">${l}</button>`).join("")}</nav>`+(tab==="kal"?kalView():tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
+function teamView(){const t=[["kal","Kalender"],["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["chat","Chat"],["konto","Mein Konto"]];
+ return navBar(t)+(tab==="chat"?chatView():tab==="kal"?kalView():tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
 async function fn(body){const {data,error}=await sb.functions.invoke("mitarbeiter",{body});
  if(error){let m=error.message;try{const j=await error.context.json();m=j.fehler||m}catch(e){}throw new Error(m)}
  if(data&&data.fehler)throw new Error(data.fehler);return data}
@@ -429,6 +478,9 @@ function fsStudent(){const t=heute(),mine=S.filter(x=>x.schueler_id===me.id&&x.d
  return `<div class="card"><div class="row"><h2>Meine Fahrstunden</h2><button class="s" onclick="laden()">Aktualisieren</button></div>${mine.length?mine.map(x=>`<div style="padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_belegt")}"><div class="row"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}${kl(x)}</span>${!zuSpaet(x)?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich (weniger als 24 Std.). Bitte ruf in der Fahrschule an.</small>'}</div>
  <div style="margin-top:6px"><button class="s" onclick="window.open(gcal('${x.id}'),'_blank','noopener')">Google Kalender</button> <button class="s" onclick="ics('${x.id}')">Apple / Outlook (.ics)</button></div></div>`).join(""):'<p class="mut">Du hast noch keine Fahrstunde eingetragen.</p>'}</div>
  <div class="card"><h2>Freie Fahrstunden</h2>${!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>':`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>`+(free.length?free.map(x=>`<div class="row" style="padding:6px 0 6px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_frei")}"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):`<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen (Klasse ${esc(me.will.join(", "))}). Termine in den nächsten 24 Stunden können nicht mehr gebucht werden.</p>`)}</div>`}
+async function delSchueler(id){const u=getP(id);if(!u)return;
+  if(!confirm(`${u.vorname} ${u.nachname} wirklich endgültig löschen?\n\nKonto, Daten und Fahrstunden-Buchungen werden entfernt. Das kann nicht rückgängig gemacht werden.`))return;
+  const {error}=await sb.rpc("schueler_loeschen",{p_id:id});err=error?msg(error):"";if(!error){selS=null;hinweis="Fahrschüler wurde gelöscht."}await laden()}
 async function zuordL(id){await aktion(sb.rpc("lehrer_zuordnen",{p_schueler:id,p_lehrer:$("#zl").value||null}))}
 async function slotBu(id){await aktion(sb.rpc("slot_buchen",{p_id:id}))}
 async function slotAb(id){if(confirm("Fahrstunde wirklich absagen? Danach kann sie bis 24 Stunden vor Beginn neu gebucht werden."))await aktion(sb.rpc("slot_stornieren",{p_id:id}))}
@@ -531,7 +583,7 @@ function kontoView(){const u=me;
  <label>Neues Passwort wiederholen</label><input id="kw" type="password" autocomplete="new-password">
  <h3>Zur Bestätigung</h3><label>Aktuelles Passwort</label><input id="ka" type="password" autocomplete="current-password">
  <button class="p" onclick="saveKonto()">Änderungen speichern</button>
- ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?qrCard()+zweigCard():"")+(isTeam(u)?appCard():"")}
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+profilCard()+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?qrCard()+zweigCard():"")+(isTeam(u)?appCard():"")}
 async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("#kn").value,w=$("#kw").value;ok="";err="";
  if(!$("#ka").value){err="Bitte das aktuelle Passwort eingeben.";return render()}
  if(!e||!e.includes("@")){err="Bitte eine gültige E-Mail-Adresse eingeben.";return render()}
@@ -547,23 +599,148 @@ async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("
  await laden()}
 
 /* ---- Fahrschüler-Portal ---- */
-function studentView(){const u=me,p=progress(u),today=heute();
- if(!KURSE_FUER_SCHUELER)return errp()+`<div class="card hero"><h2>Hallo ${esc(u.vorname)}</h2><p>Hier erscheinen bald deine Kurse und dein Lernstand.</p></div>`+fsStudent()+kontoView();
+function studentView(){return navBar([["schueler","Übersicht"],["chat","Chat"],["konto","Mein Konto"]])+(tab==="chat"?chatView():tab==="konto"?kontoView():studentHome())}
+function studentHome(){const u=me,p=progress(u),today=heute();
+ if(!KURSE_FUER_SCHUELER)return errp()+`<div class="card hero"><h2>Hallo ${esc(u.vorname)}</h2><p>Hier erscheinen bald deine Kurse und dein Lernstand.</p></div>`+fsStudent();
  const open=needed(u).filter(x=>!done(u,x.k,x.t));
  const mine=K.filter(c=>T.some(q=>q.kurs_id===c.id&&q.user_id===u.id)).sort(byDate);
  const free=K.filter(c=>c.datum>=today&&!T.some(q=>q.kurs_id===c.id&&q.user_id===u.id)&&open.some(x=>x.k===c.klasse&&x.t===c.thema)).sort(byDate);
  return errp()+`<div class="card hero"><h2>Hallo ${esc(u.vorname)}</h2><p>Klassen: ${esc(u.will.join(", "))}</p>${THEORIE_FUER_SCHUELER?bar(p):""}</div>${THEORIE_FUER_SCHUELER?`
  <div class="card"><h2>Meine Theoriethemen</h2>${themenListe(u)}</div>
  <div class="card"><h2>Meine Kurse</h2>${mine.length?mine.map(c=>{const q=T.find(x=>x.kurs_id===c.id&&x.user_id===u.id);return `<div class="chk">${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${q.anwesend?'<span class="tag ok">anwesend</span>':'<span class="tag on">angemeldet</span>'} ${!q.anwesend&&c.datum>=today?(abmeldbar(c)?`<button class="s" onclick="abm('${c.id}')">Abmelden</button>`:'<small class="mut">Abmeldung nicht mehr möglich</small>'):""}</div>`}).join(""):'<p class="mut">Du bist noch für keinen Kurs angemeldet.</p>'}</div>
- <div class="card"><h2>Kurse zum Eintragen</h2>${free.length?free.map(c=>`<div class="row" style="padding:6px 0"><span>${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)}</span>${platzTxt(c)?`<small class="mut">${platzTxt(c)}</small> `:""}${frei(c)===0?"":`<button class="s" onclick="anm('${c.id}')">Eintragen</button>`}</div>`).join(""):'<p class="mut">Zurzeit gibt es keine Kurse für deine offenen Themen.</p>'}</div>`:""}`+fsStudent()+kontoView()}
+ <div class="card"><h2>Kurse zum Eintragen</h2>${free.length?free.map(c=>`<div class="row" style="padding:6px 0"><span>${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)}</span>${platzTxt(c)?`<small class="mut">${platzTxt(c)}</small> `:""}${frei(c)===0?"":`<button class="s" onclick="anm('${c.id}')">Eintragen</button>`}</div>`).join(""):'<p class="mut">Zurzeit gibt es keine Kurse für deine offenen Themen.</p>'}</div>`:""}`+fsStudent()}
 async function anm(id){await aktion(sb.from("teilnahmen").insert({kurs_id:id,user_id:me.id}))}
 async function abm(id){await aktion(sb.from("teilnahmen").delete().match({kurs_id:id,user_id:me.id}))}
 
+/* ---- Fahrschüler suchen / bearbeiten ---- */
+let sfq="",sfk="",sfl="",editS=false;
+function studentTable(){const alle=P.filter(u=>u.rolle==="schueler"),q=sfq.trim().toLowerCase();let l=alle;
+ if(q)l=l.filter(u=>[u.vorname,u.nachname,u.email,u.ort,u.telefon].join(" ").toLowerCase().includes(q));
+ if(sfk)l=l.filter(u=>u.will.includes(sfk));
+ if(sfl)l=l.filter(u=>sfl==="-"?!u.lehrer_id:u.lehrer_id===sfl);
+ const filt=q||sfk||sfl;
+ return (filt?`<p class="mut" style="margin:0 0 8px">${l.length} von ${alle.length} Fahrschülern</p>`:"")+(l.length?`<div class="wrap"><table><tr><th>Name</th><th>E-Mail</th><th>Klassen</th><th>Fahrlehrer</th><th>Theorie-Stand</th><th></th></tr>
+ ${l.map(u=>`<tr><td>${esc(u.vorname)} ${esc(u.nachname)}</td><td>${esc(u.email)}</td><td>${esc(u.will.join(", "))}</td><td>${esc(getP(u.lehrer_id)?nm(getP(u.lehrer_id)):"–")}</td><td>${bar(progress(u))}</td><td><button class="s" onclick="selS='${u.id}';editS=false;render()">Öffnen</button></td></tr>`).join("")}</table></div>`:`<p class="mut">${alle.length?"Keine Treffer.":"Noch keine Fahrschüler. Sie registrieren sich über den QR-Code in der Fahrschule."}</p>`)}
+function studentList(){const n=P.filter(u=>u.rolle==="schueler").length;
+ return `<div class="card"><h2>Fahrschüler (${n})</h2><div class="grid">
+ <div><label for="fqi">Suchen</label><input id="fqi" type="search" value="${esc(sfq)}" placeholder="Name, E-Mail, Ort, Telefon" oninput="sfq=this.value;$('#srows').innerHTML=studentTable()"></div>
+ <div><label for="fki">Klasse</label><select id="fki" onchange="sfk=this.value;$('#srows').innerHTML=studentTable()"><option value="">Alle</option>${KLASSEN.map(k=>`<option ${sfk===k?"selected":""}>${k}</option>`).join("")}</select></div>
+ <div><label for="fli">Fahrlehrer</label><select id="fli" onchange="sfl=this.value;$('#srows').innerHTML=studentTable()"><option value="">Alle</option><option value="-" ${sfl==="-"?"selected":""}>ohne Fahrlehrer</option>${P.filter(x=>x.rolle==="mitarbeiter").map(x=>`<option value="${x.id}" ${sfl===x.id?"selected":""}>${esc(nm(x))}</option>`).join("")}</select></div></div>
+ <div id="srows" style="margin-top:12px">${studentTable()}</div></div>`}
+function editForm(u){return `<div class="grid"><div><label>Vorname</label><input id="ev" value="${esc(u.vorname)}"></div><div><label>Nachname</label><input id="en" value="${esc(u.nachname)}"></div>
+ <div><label>Geburtsdatum</label><input id="eg" type="date" value="${esc(u.geb||"")}"></div><div><label>Wohnort</label><input id="eo" value="${esc(u.ort||"")}"></div><div><label>Telefon</label><input id="et" type="tel" value="${esc(u.telefon||"")}"></div></div>
+ <h3>Klassen, die schon vorhanden sind</h3><div class="grid">${chips("ehat",u.hat)}</div><h3>Klassen, die gemacht werden</h3><div class="grid">${chips("ewill",u.will)}</div>
+ <button class="p" onclick="saveSchueler('${u.id}')">Speichern</button> <button class="s" onclick="editS=false;err='';render()">Abbrechen</button>${errp()}`}
+async function saveSchueler(id){const g=i=>$("#"+i).value.trim();
+ const d={p_id:id,p_vorname:g("ev"),p_nachname:g("en"),p_geb:g("eg")||null,p_ort:g("eo"),p_telefon:g("et"),p_hat:checked("ehat"),p_will:checked("ewill")};
+ if(!d.p_vorname||!d.p_nachname){err="Vor- und Nachname dürfen nicht leer sein.";return render()}
+ if(!d.p_will.length){err="Bitte mindestens eine Klasse wählen, die gemacht wird.";return render()}
+ const {error}=await sb.rpc("schueler_aendern",d);err=error?msg(error):"";if(!error){editS=false;hinweis="Die Angaben wurden gespeichert."}await laden()}
+
+/* ---- Anwesenheitsliste (Theoriekurse) ---- */
+const anwOk=()=>ANWESENHEIT_FUER_ALLE||(me&&me.rolle==="haupt");
+function anwListe(id){const c=K.find(k=>k.id===id);if(!c)return;const f=$("#af"+id).value;
+ const rows=T.filter(x=>x.kurs_id===id).map(x=>({u:getP(x.user_id),a:x.anwesend})).filter(x=>x.u).sort((a,b)=>(a.u.nachname+a.u.vorname).localeCompare(b.u.nachname+b.u.vorname,"de"));
+ const kopf=`Anwesenheitsliste – Klasse ${c.klasse}, ${c.thema}`,info=`${dDE(c.datum)}, ${hh(c)} Uhr · ${c.art==="online"?"Online":c.ort}`;
+ if(f==="xlsx"){const r=[[kopf],[info],[],["Nr.","Nachname","Vorname","Geburtsdatum","Anwesend","Unterschrift"]];
+  rows.forEach((x,i)=>r.push([i+1,x.u.nachname,x.u.vorname,dDE(x.u.geb),x.a?"ja":"",""]));
+  return dl(`Anwesenheit_${c.klasse}_${c.datum}.csv`,csv(r),"text/csv;charset=utf-8")}
+ let d=$("#druck");if(!d){d=document.createElement("div");d.id="druck";document.body.appendChild(d)}
+ d.innerHTML=`<section class="anw"><h1>Verkehrsinstitut Starick</h1><h2>${esc(kopf)}</h2><p>${esc(info)}</p><table><tr><th>Nr.</th><th>Nachname</th><th>Vorname</th><th>Geburtsdatum</th><th>Anwesend</th><th>Unterschrift</th></tr>
+ ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.u.nachname)}</td><td>${esc(x.u.vorname)}</td><td>${dDE(x.u.geb)}</td><td>${x.a?"✓":""}</td><td></td></tr>`).join("")}</table><p style="margin-top:24px">Unterschrift Fahrlehrer: ______________________</p></section>`;
+ document.body.classList.add("drucke");setTimeout(()=>window.print(),80)}
+
+/* ---- Profil (Foto und Beschreibung) ---- */
+let pmsg="";
+const initialen=n=>String(n||"?").trim().split(/\s+/).map(w=>w.charAt(0)).slice(0,2).join("").toUpperCase();
+const avatar=(c,cls="")=>c&&c.bild?`<img class="av ${cls}" src="${esc(c.bild)}" alt="">`:`<span class="av ${cls}">${esc(initialen(c&&c.name))}</span>`;
+function bildKlein(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
+ img.onload=()=>{const s=128,c=document.createElement("canvas");c.width=c.height=s;const m=Math.min(img.width,img.height);
+  c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.78))};
+ img.onerror=()=>rej(new Error("Das Bild konnte nicht gelesen werden."));img.src=u})}
+async function profilBild(inp){const f=inp.files&&inp.files[0];if(!f)return;pmsg="";
+ try{const d=await bildKlein(f);const {error}=await sb.from("profilbilder").upsert({user_id:me.id,bild:d});if(error)throw error;await ladeChat(true);pmsg="Foto gespeichert."}catch(e){pmsg=msg(e)}render()}
+async function profilBildWeg(){const {error}=await sb.from("profilbilder").delete().eq("user_id",me.id);pmsg=error?msg(error):"Foto entfernt.";if(!error)await ladeChat(true);render()}
+async function profilSave(){const v=$("#pinfo").value.trim().slice(0,150);const {error}=await sb.from("profiles").update({info:v||null}).eq("id",me.id);
+ pmsg=error?msg(error):"Beschreibung gespeichert.";if(!error)me.info=v||null;render()}
+function profilCard(){const c=kontakt(me.id)||{name:nm(me)};
+ return `<div class="card"><h2>Profil</h2><p class="mut" style="margin-top:0">Foto und Beschreibung sehen die Personen, mit denen du im Chat schreibst.</p>
+ <div class="prof">${avatar(c,"big")}<div><label class="fbtn">Foto wählen<input type="file" accept="image/*" hidden onchange="profilBild(this)"></label>${c.bild?` <button class="s" onclick="profilBildWeg()">Foto entfernen</button>`:""}</div></div>
+ <label for="pinfo">Beschreibung (maximal 150 Zeichen)</label><input id="pinfo" maxlength="150" value="${esc(me.info||"")}" placeholder="z. B. Fahrlehrer für Klasse B und A">
+ <button class="p" onclick="profilSave()">Beschreibung speichern</button>${pmsg?`<p role="status" style="color:var(--ok)">${esc(pmsg)}</p>`:""}</div>`}
+
+/* ---- Chat ---- */
+let KONT=[],NACHR=[],GEL={},chatKey=null,chatErr="",chatOK=false,chatQ="",CH=null,chatTimer=null;
+const kontakt=id=>KONT.find(x=>x.id===id);
+const dKey=(a,b)=>"d:"+(a<b?a+":"+b:b+":"+a);
+const kursChatOk=()=>KURSCHAT_FUER_ALLE||(me&&me.rolle==="haupt");
+function chatReset(){try{if(CH&&sb.removeChannel)sb.removeChannel(CH)}catch(e){}CH=null;if(chatTimer)clearInterval(chatTimer);chatTimer=null;KONT=[];NACHR=[];GEL={};chatKey=null;chatErr="";chatOK=false;chatQ=""}
+async function ladeChat(mitKontakte){
+ const q=[sb.from("nachrichten").select("*").order("created_at",{ascending:false}).limit(800),sb.from("chat_gelesen").select("*")];
+ if(mitKontakte||!chatOK)q.push(sb.rpc("chat_kontakte"));
+ const r=await Promise.all(q),bad=r.find(x=>x.error);
+ if(bad){chatErr=bad.error.message||"Fehler";return}
+ chatErr="";NACHR=(r[0].data||[]).slice().reverse();GEL={};(r[1].data||[]).forEach(x=>GEL[x.chat]=x.zuletzt);
+ if(r[2])KONT=r[2].data||[];
+ chatOK=true;chatLive()}
+function chatLive(){if(CH||!me)return;
+ try{if(sb.channel)CH=sb.channel("nachr-"+me.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"nachrichten"},p=>chatNeu(p.new)).subscribe()}catch(e){}
+ if(!chatTimer)chatTimer=setInterval(async()=>{if(me&&chatOK&&document.visibilityState==="visible"){await ladeChat(false);chatUpdate()}},30000)}
+function chatNeu(m){if(!m||NACHR.some(x=>x.id===m.id))return;NACHR.push(m);
+ if(tab==="chat"&&m.chat===chatKey&&m.absender_id!==me.id)chatGelesen(m.chat);chatUpdate()}
+function chatListe(){const c=[],sch={name:"Fahrschule",sub:"Verkehrsinstitut Starick"};
+ if(me.rolle==="schueler"){c.push({...sch,key:"s:"+me.id,schule:true});const l=kontakt(me.lehrer_id);if(l)c.push({key:dKey(me.id,l.id),name:l.name,bild:l.bild,info:l.info,sub:"Fahrlehrer"})}
+ else if(me.rolle==="mitarbeiter"){c.push({...sch,key:"s:"+me.id,schule:true});KONT.filter(x=>x.rolle==="schueler").forEach(x=>c.push({key:dKey(me.id,x.id),name:x.name,bild:x.bild,info:x.info,sub:"Fahrschüler"}))}
+ else{KONT.filter(x=>x.rolle==="schueler"||x.rolle==="mitarbeiter").forEach(x=>c.push({key:"s:"+x.id,name:x.name,bild:x.bild,info:x.info,sub:x.rolle==="schueler"?"Fahrschüler":"Fahrlehrer"}));
+  if(kursChatOk())K.forEach(k=>c.push({key:"k:"+k.id,name:"Kurs "+k.klasse+" · "+k.thema,sub:dDE(k.datum)+" · Gruppe",kurs:true}))}
+ return c}
+const unreadMap=()=>{const un={};NACHR.forEach(m=>{if(m.absender_id!==me.id&&m.created_at>(GEL[m.chat]||""))un[m.chat]=(un[m.chat]||0)+1});return un};
+const zeitK=ts=>{const d=new Date(ts),h=new Date(),g=new Date(h-864e5),s=x=>x.toDateString();
+ return s(d)===s(h)?d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):s(d)===s(g)?"Gestern":d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"})};
+function chatListHtml(){const lm={};NACHR.forEach(m=>lm[m.chat]=m);const un=unreadMap(),q=chatQ.trim().toLowerCase();
+ let l=chatListe();if(q)l=l.filter(c=>c.name.toLowerCase().includes(q));else if(isSchule(me))l=l.filter(c=>lm[c.key]);
+ l.sort((a,b)=>((lm[b.key]||{}).created_at||"").localeCompare((lm[a.key]||{}).created_at||"")||a.name.localeCompare(b.name,"de"));
+ return l.map(c=>{const m=lm[c.key],n=un[c.key];
+  return `<button class="ci ${c.key===chatKey?"on":""}" onclick="chatWahl('${esc(c.key)}')">${c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${m?esc((m.absender_id===me.id?"Du: ":"")+m.text.slice(0,70)):esc(c.sub||"")}</span></span><span class="ct">${m?`<time>${zeitK(m.created_at)}</time>`:""}${n?`<i class="nb">${n}</i>`:""}</span></button>`}).join("")
+  ||`<p class="mut" style="padding:16px">${isSchule(me)&&!q?"Noch keine Chats. Suche oben nach einem Namen, um einen Chat zu starten.":"Keine Treffer."}</p>`}
+function msgsHtml(){let last="";const dk=chatKey&&chatKey[0]!=="d";
+ return NACHR.filter(m=>m.chat===chatKey).map(m=>{const d=new Date(m.created_at),tag=d.toLocaleDateString("sv-SE"),mine=m.absender_id===me.id;let sep="";
+  if(tag!==last){last=tag;const h=new Date().toLocaleDateString("sv-SE"),g=new Date(Date.now()-864e5).toLocaleDateString("sv-SE");sep=`<div class="msep"><span>${tag===h?"Heute":tag===g?"Gestern":dDE(tag)}</span></div>`}
+  const k=kontakt(m.absender_id),who=!mine&&dk?`<b>${esc(k?k.name:"Fahrschule")}</b>`:"";
+  return sep+`<div class="mrow ${mine?"me":""}"><div class="mb">${who}${esc(m.text)}<time>${d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</time></div></div>`}).join("")
+  ||'<p class="mut" style="text-align:center;margin-top:30px">Noch keine Nachrichten. Schreib die erste.</p>'}
+function chatMainHtml(){const c=chatListe().find(x=>x.key===chatKey);
+ if(!c)return '<div class="cempty"><div><div style="font-size:2.4rem">💬</div><p>Wähle links einen Chat aus.</p></div></div>';
+ return `<div class="chd"><button class="s cback" onclick="chatZurueck()" aria-label="Zurück zur Chatliste">‹</button>${c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${esc(c.info||c.sub||"")}</span></span></div>
+ <div class="cmsgs" id="cmsgs">${msgsHtml()}</div>
+ <div class="cinp"><textarea id="cin" rows="1" maxlength="2000" placeholder="Nachricht schreiben" aria-label="Nachricht" onkeydown="cinKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea><button class="send" onclick="chatSend()" aria-label="Senden"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 20.5v-6.4l9-2.1-9-2.1V3.5L22 12 3 20.5z"/></svg></button></div>`}
+function chatView(){
+ if(chatErr)return `<div class="card"><h2>Chat</h2><p class="err" role="alert">Der Chat ist noch nicht eingerichtet oder nicht erreichbar (${esc(chatErr)}). Wurde SQL-Teil 13 ausgeführt?</p></div>`;
+ return `<div class="chat ${chatKey?"open":""}"><aside class="cl"><div class="cls"><input id="cq" type="search" placeholder="Suchen oder neuen Chat starten" aria-label="Chats durchsuchen" value="${esc(chatQ)}" oninput="chatQ=this.value;$('#clist').innerHTML=chatListHtml()"></div><div id="clist">${chatListHtml()}</div></aside><section class="cm" id="cmain">${chatMainHtml()}</section></div>`}
+function chatUpdate(){chatBadges();if(tab!=="chat")return;const l=$("#clist");if(l)l.innerHTML=chatListHtml();
+ const el=$("#cmsgs");if(el){const unten=el.scrollHeight-el.scrollTop-el.clientHeight<90;el.innerHTML=msgsHtml();if(unten)el.scrollTop=el.scrollHeight}}
+function chatBadges(){if(!me)return;const n=Object.values(unreadMap()).reduce((a,b)=>a+b,0),t=n>99?"99+":String(n);
+ [$("#cbadge"),$("#nbadge")].forEach(e=>{if(e){e.hidden=!n;e.textContent=t}})}
+async function chatGelesen(k){const ms=NACHR.filter(m=>m.chat===k);if(!ms.length)return;const z=ms[ms.length-1].created_at;if(GEL[k]&&GEL[k]>=z)return;
+ GEL[k]=z;chatBadges();await sb.from("chat_gelesen").upsert({user_id:me.id,chat:k,zuletzt:z})}
+function chatWahl(k){chatKey=k;render();const el=$("#cmsgs");if(el)el.scrollTop=el.scrollHeight;chatGelesen(k);
+ if(!matchMedia("(max-width:640px)").matches){const t=$("#cin");if(t)t.focus()}}
+function chatZurueck(){chatKey=null;render()}
+function chatOeffnen(){tab="chat";selS=null;err="";render();ladeChat(true).then(()=>{if(tab==="chat"){const t=$("#cin"),v=t?t.value:"";render();const n=$("#cin");if(n&&v)n.value=v;const el=$("#cmsgs");if(el)el.scrollTop=el.scrollHeight;if(chatKey)chatGelesen(chatKey)}})}
+function cinKey(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatSend()}}
+async function chatSend(){const t=$("#cin");if(!t||!chatKey)return;const text=t.value.trim();if(!text)return;t.value="";t.style.height="auto";
+ const {data,error}=await sb.from("nachrichten").insert({chat:chatKey,absender_id:me.id,text}).select().single();
+ if(error){t.value=text;alert("Die Nachricht konnte nicht gesendet werden: "+msg(error));return}
+ chatNeu(data);const el=$("#cmsgs");if(el)el.scrollTop=el.scrollHeight;chatGelesen(chatKey)}
+function navBar(t){return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="navTo('${k}')">${l}${k==="chat"?'<i class="nb" id="nbadge" hidden></i>':""}</button>`).join("")}</nav>`}
+function navTo(k){tab=k;selS=null;editS=false;err="";ok="";kok="";kerr="";zerr="";hinweis="";neu=null;if(k==="chat")chatOeffnen();else render()}
+
 function render(){
- $("#out").hidden=!me;$("#who").innerHTML=me?`<span class="av">${esc(((me.vorname||"?").charAt(0)+(me.nachname||"").charAt(0)).toUpperCase())}</span><span class="wn">${esc(nm(me))}</span>`:"";
+ $("#out").hidden=!me;$("#chatbtn").hidden=!me;$("#who").innerHTML=me?`${avatar(kontakt(me.id)||{name:nm(me)})}<span class="wn">${esc(nm(me))}</span>`:"";
  const top=me&&hinweis?`<div class="card" role="status" style="border-color:var(--ok);color:var(--ok)">${esc(hinweis)}</div>`:"";
  $("#app").innerHTML=!konfiguriert?configView():recovery?recoveryView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+instBanner()+(isSchule(me)?schoolView():me.rolle==="mitarbeiter"?teamView():studentView());
  if($("#ct"))fillT();
+ chatBadges();
  const nv=$("nav"),ab=nv&&nv.querySelector("button.on");if(ab&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=ab.offsetLeft-(nv.clientWidth-ab.offsetWidth)/2}
 render();
 try{if("serviceWorker"in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
