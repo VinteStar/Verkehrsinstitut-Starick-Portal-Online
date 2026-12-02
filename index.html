@@ -5,47 +5,107 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verkehrsinstitut Starick – Fahrschulportal</title>
 <style>
-:root{--bg:#f2f4f6;--card:#fff;--tx:#1b2430;--mut:#5d6b7a;--line:#d6dde4;--blau:#0a4d94;--gelb:#f3b800;--ok:#1d7a46;--rot:#b3261e;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141a21;--card:#1d2630;--tx:#e8edf2;--mut:#9aa9b8;--line:#33414f;--blau:#6fb0ff;--gelb:#f3b800;--ok:#5fcf8f;--rot:#ff8a80;color-scheme:dark}}
+:root{--bg:#f3f5fa;--card:#fff;--tx:#0e1a2e;--mut:#5a6881;--line:#e2e7f0;--blau:#1348b5;--btn:#1348b5;--soft:#e8eefd;--gelb:#ffc61a;--ok:#15803d;--rot:#c62828;--sh:0 1px 2px rgba(14,26,46,.05),0 10px 28px -14px rgba(14,26,46,.18);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1220;--card:#121a2b;--tx:#e7ecf6;--mut:#93a1ba;--line:#243350;--blau:#8ab4ff;--btn:#3a66e8;--soft:#1a2a52;--gelb:#ffc61a;--ok:#4ade80;--rot:#ff8a80;--sh:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.6);color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--tx);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-header{background:var(--blau);color:#fff;border-bottom:4px solid var(--gelb);padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header h1{font-size:1.15rem;margin:0;flex:1;min-width:220px}
-header small{display:block;font-weight:400;opacity:.85}
-header button{background:transparent;color:#fff;border:1px solid #fff9;border-radius:6px;padding:6px 12px;cursor:pointer}
-main{max-width:1000px;margin:0 auto;padding:20px}
-nav{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
-nav button{background:var(--card);border:1px solid var(--line);padding:9px 16px;border-radius:6px;cursor:pointer;color:var(--tx);font:inherit}
-nav button.on{background:var(--blau);color:#fff;border-color:var(--blau)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
-h2{font-size:1.2rem;margin:0 0 12px}h3{font-size:1rem;margin:16px 0 8px}
-label{display:block;font-size:.88rem;color:var(--mut);margin:10px 0 3px}
-input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
-button.p{background:var(--blau);color:#fff;border:0;border-radius:6px;padding:10px 18px;cursor:pointer;font:inherit;margin-top:14px}
-button.s{background:transparent;color:var(--blau);border:1px solid var(--blau);border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit;font-size:.88rem}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gelb);outline-offset:1px}
+body{background:var(--bg);color:var(--tx);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--blau)}
+header{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+.hin{max-width:1160px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.brand>div{min-width:0}
+[hidden]{display:none!important}
+.brand b{display:block;font-size:1.02rem;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;color:var(--mut);font-size:.78rem}
+.usr{display:flex;align-items:center;gap:10px}
+#who{display:flex;align-items:center;gap:8px;font-weight:550;font-size:.92rem}
+.av{width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--blau);display:grid;place-items:center;font-weight:700;font-size:.82rem;flex:none}
+#out{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:6px 12px;cursor:pointer;font:inherit;font-size:.88rem;font-weight:550}
+#out:hover{background:var(--soft)}
+main{max-width:1160px;margin:0 auto;padding:22px 16px 56px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 18px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;width:fit-content;max-width:100%;box-shadow:var(--sh)}
+nav button{background:transparent;border:0;padding:8px 11px;border-radius:10px;cursor:pointer;color:var(--mut);font:inherit;font-weight:550;font-size:.9rem;white-space:nowrap}
+nav button:hover{color:var(--tx);background:var(--bg)}
+nav button.on{background:var(--btn);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:var(--sh)}
+h1{margin:0}
+h2{font-size:1.15rem;margin:0 0 14px;letter-spacing:-.01em;font-weight:650;line-height:1.3}
+h3{font-size:.98rem;margin:18px 0 8px;font-weight:650}
+label{display:block;font-size:.86rem;color:var(--mut);margin:12px 0 4px;font-weight:550}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:0;border-color:var(--blau);box-shadow:0 0 0 3px var(--soft)}
+input[type=checkbox]{accent-color:var(--btn);width:auto}
+input[type=color]{width:46px;height:36px;padding:2px;border-radius:10px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}
+button{font:inherit}
+button.p{background:var(--btn);color:#fff;border:0;border-radius:10px;padding:11px 20px;cursor:pointer;font-weight:600;margin-top:16px;transition:filter .15s}
+button.p+button.p{margin-left:8px}
+button.p:hover{filter:brightness(1.1)}
+button.s{background:var(--soft);color:var(--blau);border:0;border-radius:9px;padding:7px 13px;cursor:pointer;font-weight:600;font-size:.88rem;transition:filter .15s}
+button.s:hover{filter:brightness(.95)}
+button:focus-visible,a:focus-visible,.cal .d:focus-visible{outline:2px solid var(--blau);outline-offset:2px}
 table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:.85rem;color:var(--mut);font-weight:600}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.82rem;color:var(--mut);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 .wrap{overflow-x:auto}
-.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:80px}
-.bar i{display:block;height:100%;background:var(--ok)}
-.tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:.82rem;border:1px solid var(--line)}
-.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.off{color:var(--mut)}.tag.on{color:var(--blau);border-color:var(--blau)}.tag.rot{color:var(--rot);border-color:var(--rot)}
-.err{color:var(--rot);margin:8px 0 0}.mut{color:var(--mut)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:.78rem}
-.cal div{background:var(--bg);min-height:58px;padding:3px;border-radius:4px;overflow:hidden}
-.cal .h{min-height:0;text-align:center;color:var(--mut);background:none}
-.cal b{display:block;background:var(--blau);color:#fff;border-radius:3px;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;min-width:90px;margin-bottom:4px}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:550;background:var(--bg);color:var(--mut);border:1px solid var(--line)}
+.tag.ok{color:var(--ok);border-color:transparent;background:color-mix(in srgb,var(--ok) 13%,var(--card))}
+.tag.on{color:var(--blau);border-color:transparent;background:var(--soft)}
+.tag.rot{color:var(--rot);border-color:transparent;background:color-mix(in srgb,var(--rot) 12%,var(--card))}
+.tag.off{color:var(--mut)}
+.err{color:var(--rot);margin:10px 0 0;font-weight:550}.mut{color:var(--mut)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-.chk{display:flex;gap:8px;align-items:center;margin:4px 0}.chk input{width:auto}
-@media (max-width:600px){main{padding:12px}.cal div{min-height:44px;font-size:.7rem}}
+.chk{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:inherit;color:var(--tx);font-weight:400}
+.chk input{width:auto}
+.hero{background:var(--btn);color:#fff;border-color:transparent}
+.hero h2{font-size:1.45rem;color:#fff;margin-bottom:6px}
+.hero p,.hero small{margin:0 0 6px;color:rgba(255,255,255,.88)}
+.hero .bar{background:rgba(255,255,255,.28)}
+.hero .bar i{background:var(--gelb)}
+.authh{font-size:1.5rem;letter-spacing:-.02em;font-weight:700;margin:0 0 4px}
+/* Kalender */
+.mn{display:flex;align-items:center;gap:8px}
+.mn b{min-width:150px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .h{text-align:center;font-size:.78rem;color:var(--mut);font-weight:600;padding:2px 0 4px}
+.cal .d{min-height:98px;background:var(--bg);border:1px solid transparent;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.cal .d.we .dn{color:var(--mut)}
+.cal .d[onclick]{cursor:pointer}
+.cal .d[onclick]:hover{border-color:var(--line)}
+.cal .d.sel{border-color:var(--btn);box-shadow:0 0 0 3px var(--soft)}
+.cal .dn{font-size:.82rem;font-weight:650;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.cal .td .dn{background:var(--btn);color:#fff}
+.cal b{display:block;font-weight:550;font-size:.74rem;line-height:1.4;padding:2px 6px;border-radius:6px;border-left:3px solid var(--c);background:var(--card);background:color-mix(in srgb,var(--c) 15%,var(--card));color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal em{font-style:normal;font-size:.72rem;color:var(--mut);padding-left:4px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;font-size:.84rem;color:var(--mut);align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ev{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.ev:first-of-type{border-top:0}
+.ev>i{width:4px;border-radius:3px;background:var(--c);flex:none}
+.et{display:flex;flex-direction:column}
+.et span{font-size:.88rem}
+.kat{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.kat .chk{margin:0}
+@media (max-width:640px){
+ main{padding:14px 12px 48px}.card{padding:16px;border-radius:16px}
+ nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+ .wn{display:none}.brand small{display:none}.brand b{font-size:.98rem}#out{padding:6px 10px}.hin{flex-wrap:nowrap;gap:10px}
+ .cal{gap:3px}.cal .d{min-height:56px;padding:4px 3px;border-radius:8px;align-items:center}
+ .cal b{font-size:0;height:6px;padding:0;border-left:0;background:var(--c);width:100%;border-radius:3px}
+ .cal em{display:none}
+ .mn b{min-width:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><h1>Verkehrsinstitut Starick<small>Fahrschulportal · Forst (Lausitz)</small></h1><span id="who"></span><button id="out" hidden onclick="logout()">Abmelden</button></header>
+<header><div class="hin"><div class="brand"><div><b>Verkehrsinstitut Starick</b><small>Fahrschulportal · Forst (Lausitz)</small></div></div><div class="usr"><span id="who"></span><button id="out" hidden onclick="logout()">Abmelden</button></div></div></header>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -70,7 +130,8 @@ const ORTE=["Forst","Cottbus"];
 const konfiguriert=!SUPABASE_URL.startsWith("HIER")&&!SUPABASE_KEY.startsWith("HIER");
 const sb=konfiguriert?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 const kamVonMail=/type=(signup|email_change)/.test(location.hash);
-let me=null,P=[],K=[],T=[],V=[],A=[],B=[],neu=null,recovery=false,BEL={},tab="schueler",selS=null,calM=new Date(),err="",ok="",hinweis="",pendingMail=null,regMode=0,lade=true;
+const mon1=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)};
+let me=null,P=[],K=[],T=[],V=[],A=[],B=[],neu=null,PREF={},kok="",kerr="",recovery=false,BEL={},tab="schueler",selS=null,calM=mon1(),err="",ok="",hinweis="",pendingMail=null,regMode=0,lade=true;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dDE=i=>i?i.split("-").reverse().join("."):"";
@@ -106,7 +167,7 @@ async function start(session){
   if(!session){me=null;P=[];K=[];T=[];return render()}
   const {data,error}=await sb.from("profiles").select("*").eq("id",session.user.id).single();
   if(error||!data){err="Dein Profil konnte nicht geladen werden. Bitte melde dich erneut an.";await sb.auth.signOut();return render()}
-  me=data;tab=data.rolle==="mitarbeiter"?"ver":"schueler";selS=null;pendingMail=null;err="";ok="";
+  me=data;PREF=(session.user.user_metadata&&session.user.user_metadata.kalender)||{};tab=isTeam(data)?"kal":"schueler";selS=null;pendingMail=null;err="";ok="";
   hinweis=kamVonMail?"Danke, deine E-Mail-Adresse ist bestätigt.":"";
   await laden()}
 async function laden(){
@@ -146,7 +207,7 @@ const mailUrl=()=>location.href.split("#")[0];
 async function nochmal(){const {error}=await sb.auth.resend({type:"signup",email:pendingMail,options:{emailRedirectTo:mailUrl()}});
   err=error?msg(error):"";ok=error?"":"Die E-Mail wurde erneut gesendet.";render()}
 function go(r){regMode=r;err="";ok="";render()}
-function authView(reg){return `<div class="card" style="max-width:520px;margin:20px auto">
+function authView(reg){return `<div class="card" style="max-width:520px;margin:20px auto"><h1 class="authh">Willkommen im Fahrschulportal</h1><p class="mut" style="margin:0 0 16px">Melde dich an oder registriere dich als Fahrschüler.</p>
  <nav><button class="${reg===1?"":"on"}" onclick="go(0)">Anmelden</button><button class="${reg===1?"on":""}" onclick="go(1)">Als Fahrschüler registrieren</button></nav>
  ${reg===2?forgotHtml():reg?`<div class="grid"><div><label>Vorname</label><input id="rv"></div><div><label>Nachname</label><input id="rn"></div></div>
  <label>E-Mail-Adresse</label><input id="re" type="email"><label>Geburtsdatum</label><input id="rg" type="date">
@@ -177,9 +238,9 @@ const configView=()=>`<div class="card"><h2>Einrichtung fehlt</h2><p>Bitte trage
 
 /* ---- Fahrschule ---- */
 function schoolView(){
- const t=[["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["konto","Mein Konto"]];
- return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';ok='';hinweis='';neu=null;render()">${l}</button>`).join("")}</nav>`+
- (tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
+ const t=[["kal","Kalender"],["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["konto","Mein Konto"]];
+ return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';ok='';kok='';kerr='';hinweis='';neu=null;render()">${l}</button>`).join("")}</nav>`+
+ (tab==="kal"?kalView():tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
 function studentList(){const l=P.filter(u=>u.rolle==="schueler");
  return `<div class="card"><h2>Fahrschüler (${l.length})</h2>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>E-Mail</th><th>Klassen</th><th>Fahrlehrer</th><th>Theorie-Stand</th><th></th></tr>
  ${l.map(u=>`<tr><td>${esc(u.vorname)} ${esc(u.nachname)}</td><td>${esc(u.email)}</td><td>${esc(u.will.join(", "))}</td><td>${esc(getP(u.lehrer_id)?nm(getP(u.lehrer_id)):"–")}</td><td>${bar(progress(u))}</td><td><button class="s" onclick="selS='${u.id}';render()">Öffnen</button></td></tr>`).join("")}</table></div>`:`<p class="mut">Noch keine Fahrschüler. Sie registrieren sich über den QR-Code in der Fahrschule.</p>`}</div>`}
@@ -202,16 +263,16 @@ function courseView(){
  <div><label>Ort</label><select id="co">${ORTE.map(o=>`<option>${o}</option>`).join("")}</select></div>
  <div><label>Plätze (leer = unbegrenzt)</label><input id="cp" type="number" min="1"></div></div>
  <button class="p" onclick="addKurs()">Kurs speichern</button>${err?`<p class="err" role="alert">${esc(err)}</p>`:""}</div>
- <div class="card"><div class="row"><h2>Kalender</h2><div><button class="s" onclick="calM.setMonth(calM.getMonth()-1);render()">‹</button> <b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b> <button class="s" onclick="calM.setMonth(calM.getMonth()+1);render()">›</button></div></div>${cal()}</div>
+ <div class="card"><div class="row"><h2>Kalender</h2>${navM()}</div>${cal()}</div>
  <div class="card"><h2>Alle Kurse</h2>${ks.length?ks.map(c=>`<div style="border-top:1px solid var(--line);padding:10px 0">
  <div class="row"><div><b>${esc(c.klasse)} · ${esc(c.thema)}</b><br><span class="mut">${dDE(c.datum)}, ${esc(hh(c))} Uhr · ${ort(c)} · ${c.plaetze==null?"unbegrenzt":(BEL[c.id]||0)+" von "+c.plaetze+" Plätzen belegt"}</span></div><button class="s" onclick="delKurs('${c.id}')">Löschen</button></div>
  ${T.filter(x=>x.kurs_id===c.id).map(x=>{const u=getP(x.user_id);return u?`<div class="chk"><input type="checkbox" ${x.anwesend?"checked":""} onchange="anw('${c.id}','${x.user_id}',this.checked)" aria-label="Anwesend"> ${esc(u.vorname)} ${esc(u.nachname)} <button class="s" onclick="rem('${c.id}','${x.user_id}')">Entfernen</button></div>`:""}).join("")}
  <div class="chk"><select id="z${c.id}" style="max-width:260px"><option value="">Fahrschüler zuordnen …</option>${stu.filter(u=>!T.some(x=>x.kurs_id===c.id&&x.user_id===u.id)).map(u=>`<option value="${u.id}">${esc(u.vorname)} ${esc(u.nachname)}</option>`).join("")}</select><button class="s" onclick="zuord('${c.id}')">Zuordnen</button></div></div>`).join(""):'<p class="mut">Noch keine Kurse eingetragen.</p>'}</div>`}
 function fillT(){const k=$("#ck").value;$("#ct").innerHTML=(THEMEN[k]||[]).map(t=>`<option>${esc(t)}</option>`).join("")}
-function cal(ev=K.map(c=>({datum:c.datum,t:hh(c)+" "+c.klasse})),kl=false){const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
- let h=["Mo","Di","Mi","Do","Fr","Sa","So"].map(d=>`<div class="h">${d}</div>`).join("")+"<div></div>".repeat(first);
- for(let d=1;d<=days;d++){const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-  h+=`<div${kl?` onclick="selTag='${iso}';render()" style="cursor:pointer${selTag===iso?";outline:2px solid var(--gelb)":""}"`:""}>${d}${ev.filter(c=>c.datum===iso).map(c=>`<b title="${esc(c.t)}"${c.c?` style="background:${c.c}"`:""}>${esc(c.t)}</b>`).join("")}</div>`}
+function cal(ev=K.map(c=>({datum:c.datum,t:hh(c)+" "+c.klasse})),kl=false){const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),td=heute(),mn=calM.toLocaleDateString("de-DE",{month:"long"});
+ let h=["Mo","Di","Mi","Do","Fr","Sa","So"].map(d=>`<div class="h">${d}</div>`).join("")+'<div class="o"></div>'.repeat(first);
+ for(let d=1;d<=days;d++){const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,es=ev.filter(c=>c.datum===iso),we=(first+d-1)%7>=5;
+  h+=`<div class="d${we?" we":""}${iso===td?" td":""}${kl&&selTag===iso?" sel":""}"${kl?` onclick="selTag='${iso}';render()" tabindex="0" role="button" aria-label="${d}. ${mn}, ${es.length} Termine" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selTag='${iso}';render()}"`:""}><span class="dn">${d}</span>${es.slice(0,3).map(c=>`<b title="${esc(c.t)}" style="--c:${esc(c.c||"var(--blau)")}">${esc(c.t)}</b>`).join("")}${es.length>3?`<em>+${es.length-3}</em>`:""}</div>`}
  return `<div class="cal">${h}</div>`}
 async function addKurs(){const c={klasse:$("#ck").value,thema:$("#ct").value,datum:$("#cd").value,zeit:$("#cz").value,art:$("#ca").value};
  c.ort=c.art==="online"?null:$("#co").value;c.plaetze=$("#cp").value?parseInt($("#cp").value,10):null;
@@ -223,11 +284,11 @@ async function rem(id,u){await aktion(sb.from("teilnahmen").delete().match({kurs
 async function anw(id,u,v){await aktion(sb.from("teilnahmen").update({anwesend:v}).match({kurs_id:id,user_id:u}))}
 
 /* ---- Mitarbeiter, Veranstaltungen, Autokalender ---- */
-const navM=()=>`<div><button class="s" onclick="calM.setMonth(calM.getMonth()-1);render()">‹</button> <b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b> <button class="s" onclick="calM.setMonth(calM.getMonth()+1);render()">›</button></div>`;
+const navM=()=>`<div class="mn"><button class="s" aria-label="Vorheriger Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()">‹</button><b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b><button class="s" aria-label="Nächster Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()">›</button></div>`;
 const errp=()=>err?`<p class="err" role="alert">${esc(err)}</p>`:"";
 const nm=u=>`${u.vorname} ${u.nachname}`.trim();
-function teamView(){const t=[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["konto","Mein Konto"]];
- return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';err='';ok='';hinweis='';render()">${l}</button>`).join("")}</nav>`+(tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
+function teamView(){const t=[["kal","Kalender"],["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["konto","Mein Konto"]];
+ return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';err='';ok='';kok='';kerr='';hinweis='';render()">${l}</button>`).join("")}</nav>`+(tab==="kal"?kalView():tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
 async function fn(body){const {data,error}=await sb.functions.invoke("mitarbeiter",{body});
  if(error){let m=error.message;try{const j=await error.context.json();m=j.fehler||m}catch(e){}throw new Error(m)}
  if(data&&data.fehler)throw new Error(data.fehler);return data}
@@ -285,11 +346,11 @@ async function buche(){const b={auto_id:$("#ba").value,datum:$("#bd").value,von:
 async function delBuch(id){await aktion(sb.from("auto_buchungen").delete().eq("id",id))}
 
 /* ---- Fahrstunden (freie Zeiten der Fahrlehrer) ---- */
-let MEINL="",S=[],selTag=new Date().toISOString().slice(0,10),fsL=null;
+let MEINL="",S=[],selTag=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"}),fsL=null;
 const t5=x=>String(x||"").slice(0,5);
 const wd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short"});
 function fsTeacher(lid,adm){const my=S.filter(x=>x.lehrer_id===lid),day=my.filter(x=>x.datum===selTag);
- const ev=my.map(x=>({datum:x.datum,t:t5(x.von)+" "+(x.schueler_id?(x.schueler_name||"belegt"):"frei"),c:x.schueler_id?"#b3261e":"#1d7a46"}));
+ const ev=my.map(x=>({datum:x.datum,t:t5(x.von)+" "+(x.schueler_id?(x.schueler_name||"belegt"):"frei"),c:x.schueler_id?kCol("fs_belegt"):kCol("fs_frei")}));
  return errp()+`<div class="card"><div class="row"><h2>Kalender</h2>${navM()}</div><p class="mut" style="margin:0 0 8px">Auf einen Tag klicken, um Zeiten anzusehen${adm?"":" oder einzutragen"}.</p>${cal(ev,true)}</div>
  <div class="card"><h2>${wd(selTag)}, ${dDE(selTag)}</h2>${day.length?day.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${t5(x.von)}–${t5(x.bis)} Uhr</b>${x.klasse?` <span class="tag">Klasse ${esc(x.klasse)}</span>`:""} ${x.schueler_id?`<span class="tag rot">belegt: ${esc(x.schueler_name||"Fahrschüler")}</span>`:'<span class="tag ok">frei</span>'}</span><button class="s" onclick="delSlot('${x.id}')">Löschen</button></div>`).join(""):'<p class="mut">An diesem Tag ist nichts eingetragen.</p>'}
  ${adm?"":`<h3>Freie Zeit eintragen</h3><div class="grid"><div><label>Von</label><input id="sv" type="time"></div><div><label>Bis</label><input id="sbis" type="time"></div><div><label>Führerscheinklasse</label><select id="sk"><option value="">Alle Klassen</option>${KLASSEN.map(k=>`<option>${k}</option>`).join("")}</select></div><div><label>Wochen (1 = nur dieser Tag)</label><input id="sw" type="number" min="1" max="26" value="1"></div></div><button class="p" onclick="addSlot()">Eintragen</button>`}</div>`}
@@ -322,12 +383,54 @@ function ics(id){const x=S.find(q=>q.id===id),stamp=new Date().toISOString().rep
  dl("Fahrstunde_"+x.datum+".ics",L.join("\r\n")+"\r\n","text/calendar;charset=utf-8")}
 function fsStudent(){const t=heute(),mine=S.filter(x=>x.schueler_id===me.id&&x.datum>=t),free=S.filter(x=>!x.schueler_id&&x.datum>=t);
  const kl=x=>x.klasse?` · Klasse ${esc(x.klasse)}`:"";
- return `<div class="card"><div class="row"><h2>Meine Fahrstunden</h2><button class="s" onclick="laden()">Aktualisieren</button></div>${mine.length?mine.map(x=>`<div style="padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:4px solid #b3261e"><div class="row"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}${kl(x)}</span>${x.datum>t?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich</small>'}</div>
+ return `<div class="card"><div class="row"><h2>Meine Fahrstunden</h2><button class="s" onclick="laden()">Aktualisieren</button></div>${mine.length?mine.map(x=>`<div style="padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_belegt")}"><div class="row"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}${kl(x)}</span>${x.datum>t?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich</small>'}</div>
  <div style="margin-top:6px"><button class="s" onclick="window.open(gcal('${x.id}'),'_blank','noopener')">Google Kalender</button> <button class="s" onclick="ics('${x.id}')">Apple / Outlook (.ics)</button></div></div>`).join(""):'<p class="mut">Du hast noch keine Fahrstunde eingetragen.</p>'}</div>
- <div class="card"><h2>Freie Fahrstunden</h2>${!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>':`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>`+(free.length?free.map(x=>`<div class="row" style="padding:6px 0 6px 10px;border-top:1px solid var(--line);border-left:4px solid #1d7a46"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):`<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen (Klasse ${esc(me.will.join(", "))}).</p>`)}</div>`}
+ <div class="card"><h2>Freie Fahrstunden</h2>${!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>':`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>`+(free.length?free.map(x=>`<div class="row" style="padding:6px 0 6px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_frei")}"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):`<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen (Klasse ${esc(me.will.join(", "))}).</p>`)}</div>`}
 async function zuordL(id){await aktion(sb.rpc("lehrer_zuordnen",{p_schueler:id,p_lehrer:$("#zl").value||null}))}
 async function slotBu(id){await aktion(sb.rpc("slot_buchen",{p_id:id}))}
 async function slotAb(id){if(confirm("Fahrstunde wirklich absagen?"))await aktion(sb.rpc("slot_stornieren",{p_id:id}))}
+
+/* ---- Kalender (Startseite für Fahrschule und Fahrlehrer) ---- */
+const KAT={
+ fs_frei:{l:"Fahrstunden – frei",c:"#1f9d55"},
+ fs_belegt:{l:"Fahrstunden – belegt",c:"#d93a3a"},
+ ver:{l:"Veranstaltungen",c:"#8b5cf6"},
+ kurs:{l:"Theoriekurse",c:"#2563eb"},
+ fzb_me:{l:"Meine Fahrzeugbuchungen",c:"#f59e0b"},
+ fzb_other:{l:"Fahrzeugbuchungen anderer",c:"#64748b"},
+ hu:{l:"HU-Termine",c:"#db2777"},
+ sp:{l:"SP-Termine",c:"#0891b2"}
+};
+const kOn=k=>!PREF.an||PREF.an[k]!==false;
+const kCol=k=>{const c=PREF.farbe&&PREF.farbe[k];return /^#[0-9a-f]{6}$/i.test(c||"")?c:KAT[k].c};
+function kalEvents(){const ev=[],adm=isSchule(me),aN=id=>(A.find(a=>a.id===id)||{}).name||"Fahrzeug",vn=x=>String(x||"").split(" ")[0];
+ const add=(k,o)=>{if(kOn(k))ev.push({...o,k,c:kCol(k)})};
+ S.forEach(x=>{const z=t5(x.von)+"–"+t5(x.bis),kl=x.klasse?" · Klasse "+x.klasse:"";
+  if(x.schueler_id)add("fs_belegt",{datum:x.datum,von:t5(x.von),t:t5(x.von)+" "+(x.schueler_name||"belegt"),d:z+kl+(adm?" · Fahrlehrer "+x.lehrer_name:"")});
+  else add("fs_frei",{datum:x.datum,von:t5(x.von),t:t5(x.von)+" frei"+(adm?" · "+vn(x.lehrer_name):""),d:z+kl+(adm?" · Fahrlehrer "+x.lehrer_name:"")})});
+ V.forEach(v=>add("ver",{datum:v.datum,von:t5(v.zeit),t:(v.zeit?t5(v.zeit)+" ":"")+v.titel,d:v.ort||""}));
+ K.forEach(c=>add("kurs",{datum:c.datum,von:hh(c),t:hh(c)+" "+c.klasse+" "+c.thema,d:c.art==="online"?"Online":"Vor Ort – "+(c.ort||"")}));
+ B.forEach(b=>{const me_=b.user_id===me.id;add(me_?"fzb_me":"fzb_other",{datum:b.datum,von:t5(b.von),t:t5(b.von)+" "+aN(b.auto_id)+(me_?"":" · "+vn(b.wer)),d:t5(b.von)+"–"+t5(b.bis)+" · "+b.wer+(b.zweck?" · "+b.zweck:"")})});
+ A.forEach(a=>{if(a.hu_datum)add("hu",{datum:a.hu_datum,von:t5(a.hu_zeit),t:(a.hu_zeit?t5(a.hu_zeit)+" ":"")+"HU "+a.name,d:(a.kennzeichen||"")+(a.hu_zeit?"":" · ganztägig")});
+  if(a.sp_datum)add("sp",{datum:a.sp_datum,von:t5(a.sp_zeit),t:(a.sp_zeit?t5(a.sp_zeit)+" ":"")+"SP "+a.name,d:(a.kennzeichen||"")+(a.sp_zeit?"":" · ganztägig")})});
+ return ev.sort((x,y)=>(x.datum+x.von).localeCompare(y.datum+y.von))}
+function kalHeute(){calM=mon1();selTag=heute();render()}
+function kalView(){const ev=kalEvents(),day=ev.filter(e=>e.datum===selTag),act=Object.keys(KAT).filter(kOn);
+ return errp()+`<div class="card"><div class="row" style="margin-bottom:14px"><h2 style="margin:0;font-size:1.4rem">${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</h2><div class="mn"><button class="s" onclick="kalHeute()">Heute</button><button class="s" aria-label="Vorheriger Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()">‹</button><button class="s" aria-label="Nächster Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()">›</button></div></div>
+ <div class="leg">${act.length?act.map(k=>`<span><i style="background:${kCol(k)}"></i>${esc(KAT[k].l)}</span>`).join(""):"<span>Es ist keine Termin-Art eingeschaltet.</span>"}<a href="#" onclick="event.preventDefault();tab='konto';err='';ok='';render()">Anzeige anpassen</a></div>
+ ${cal(ev,true)}</div>
+ <div class="card"><h2>${wd(selTag)}, ${dDE(selTag)}</h2>${day.length?day.map(e=>`<div class="ev" style="--c:${esc(e.c)}"><i></i><div class="et"><b>${esc(e.t)}</b><span class="mut">${esc(KAT[e.k].l)}${e.d?" · "+esc(e.d):""}</span></div></div>`).join(""):'<p class="mut" style="margin:0">An diesem Tag sind keine Termine.</p>'}</div>`}
+function kalPrefCard(){return `<div class="card"><h2>Kalenderansicht</h2><p class="mut" style="margin-top:0">Wähle, welche Termine in deinem Kalender angezeigt werden, und gib jeder Art eine Farbe.</p>
+ ${Object.keys(KAT).map(k=>`<div class="kat"><label class="chk"><input type="checkbox" name="kat" value="${k}" ${kOn(k)?"checked":""}><span>${esc(KAT[k].l)}</span></label><input type="color" id="kc_${k}" value="${kCol(k)}" aria-label="Farbe für ${esc(KAT[k].l)}"></div>`).join("")}
+ <div class="row" style="justify-content:flex-start;margin-top:6px"><button class="p" onclick="kalSave()">Kalenderansicht speichern</button><button class="s" style="margin-top:16px" onclick="kalReset()">Standard wiederherstellen</button></div>
+ ${kerr?`<p class="err" role="alert">${esc(kerr)}</p>`:""}${kok?`<p style="color:var(--ok);font-weight:550" role="status">${esc(kok)}</p>`:""}</div>`}
+function kalReset(){Object.keys(KAT).forEach(k=>{const c=document.querySelector(`input[name="kat"][value="${k}"]`);if(c)c.checked=true;$("#kc_"+k).value=KAT[k].c});kok="";kerr=""}
+async function kalSave(){const an={},farbe={};
+ Object.keys(KAT).forEach(k=>{an[k]=!!document.querySelector(`input[name="kat"][value="${k}"]:checked`);farbe[k]=$("#kc_"+k).value});
+ kok="";kerr="";
+ const {error}=await sb.auth.updateUser({data:{kalender:{an,farbe}}});
+ if(error){kerr=msg(error);return render()}
+ PREF={an,farbe};kok="Kalenderansicht gespeichert.";render()}
 
 /* ---- Daten sichern (Excel) ---- */
 function datenView(){return `<div class="card"><h2>Fahrschüler als Excel-Datei speichern</h2>
@@ -337,7 +440,7 @@ function datenView(){return `<div class="card"><h2>Fahrschüler als Excel-Datei 
 function dl(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 const cell=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
 const csv=rows=>"\ufeff"+rows.map(r=>r.map(cell).join(";")).join("\r\n");
-const heute=()=>new Date().toISOString().slice(0,10);
+const heute=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"});
 function csvSchueler(){const rows=[["Vorname","Nachname","E-Mail","Geburtsdatum","Hat Klassen","Will Klassen","Themen abgeschlossen","Themen gesamt"]];
  P.filter(u=>u.rolle==="schueler").forEach(u=>{const p=progress(u);rows.push([u.vorname,u.nachname,u.email,dDE(u.geb),u.hat.join(", "),u.will.join(", "),p.d,p.n])});
  dl(`Fahrschueler_${heute()}.csv`,csv(rows),"text/csv;charset=utf-8")}
@@ -355,7 +458,7 @@ function kontoView(){const u=me;
  <label>Neues Passwort wiederholen</label><input id="kw" type="password" autocomplete="new-password">
  <h3>Zur Bestätigung</h3><label>Aktuelles Passwort</label><input id="ka" type="password" autocomplete="current-password">
  <button class="p" onclick="saveKonto()">Änderungen speichern</button>
- ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`}
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+(isTeam(u)?kalPrefCard():"")}
 async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("#kn").value,w=$("#kw").value;ok="";err="";
  if(!$("#ka").value){err="Bitte das aktuelle Passwort eingeben.";return render()}
  if(!e||!e.includes("@")){err="Bitte eine gültige E-Mail-Adresse eingeben.";return render()}
@@ -370,12 +473,12 @@ async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("
  await laden()}
 
 /* ---- Fahrschüler-Portal ---- */
-function studentView(){const u=me,p=progress(u),today=new Date().toISOString().slice(0,10);
- if(!KURSE_FUER_SCHUELER)return errp()+`<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Hier erscheinen bald deine Kurse und dein Lernstand.</p></div>`+fsStudent()+kontoView();
+function studentView(){const u=me,p=progress(u),today=heute();
+ if(!KURSE_FUER_SCHUELER)return errp()+`<div class="card hero"><h2>Hallo ${esc(u.vorname)}</h2><p>Hier erscheinen bald deine Kurse und dein Lernstand.</p></div>`+fsStudent()+kontoView();
  const open=needed(u).filter(x=>!done(u,x.k,x.t));
  const mine=K.filter(c=>T.some(q=>q.kurs_id===c.id&&q.user_id===u.id)).sort(byDate);
  const free=K.filter(c=>c.datum>=today&&!T.some(q=>q.kurs_id===c.id&&q.user_id===u.id)&&open.some(x=>x.k===c.klasse&&x.t===c.thema)).sort(byDate);
- return errp()+`<div class="card"><h2>Hallo ${esc(u.vorname)}</h2><p class="mut">Klassen: ${esc(u.will.join(", "))}</p>${THEORIE_FUER_SCHUELER?bar(p):""}</div>${THEORIE_FUER_SCHUELER?`
+ return errp()+`<div class="card hero"><h2>Hallo ${esc(u.vorname)}</h2><p>Klassen: ${esc(u.will.join(", "))}</p>${THEORIE_FUER_SCHUELER?bar(p):""}</div>${THEORIE_FUER_SCHUELER?`
  <div class="card"><h2>Meine Theoriethemen</h2>${themenListe(u)}</div>
  <div class="card"><h2>Meine Kurse</h2>${mine.length?mine.map(c=>{const q=T.find(x=>x.kurs_id===c.id&&x.user_id===u.id);return `<div class="chk">${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${q.anwesend?'<span class="tag ok">anwesend</span>':'<span class="tag on">angemeldet</span>'} ${!q.anwesend&&c.datum>=today?(abmeldbar(c)?`<button class="s" onclick="abm('${c.id}')">Abmelden</button>`:'<small class="mut">Abmeldung nicht mehr möglich</small>'):""}</div>`}).join(""):'<p class="mut">Du bist noch für keinen Kurs angemeldet.</p>'}</div>
  <div class="card"><h2>Kurse zum Eintragen</h2>${free.length?free.map(c=>`<div class="row" style="padding:6px 0"><span>${dDE(c.datum)} ${esc(hh(c))} Uhr · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)}</span>${platzTxt(c)?`<small class="mut">${platzTxt(c)}</small> `:""}${frei(c)===0?"":`<button class="s" onclick="anm('${c.id}')">Eintragen</button>`}</div>`).join(""):'<p class="mut">Zurzeit gibt es keine Kurse für deine offenen Themen.</p>'}</div>`:""}`+fsStudent()+kontoView()}
@@ -383,10 +486,11 @@ async function anm(id){await aktion(sb.from("teilnahmen").insert({kurs_id:id,use
 async function abm(id){await aktion(sb.from("teilnahmen").delete().match({kurs_id:id,user_id:me.id}))}
 
 function render(){
- $("#out").hidden=!me;$("#who").textContent=me?`${me.vorname} ${me.nachname}`:"";
+ $("#out").hidden=!me;$("#who").innerHTML=me?`<span class="av">${esc(((me.vorname||"?").charAt(0)+(me.nachname||"").charAt(0)).toUpperCase())}</span><span class="wn">${esc(nm(me))}</span>`:"";
  const top=me&&hinweis?`<div class="card" role="status" style="border-color:var(--ok);color:var(--ok)">${esc(hinweis)}</div>`:"";
  $("#app").innerHTML=!konfiguriert?configView():recovery?recoveryView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+(isSchule(me)?schoolView():me.rolle==="mitarbeiter"?teamView():studentView());
- if($("#ct"))fillT()}
+ if($("#ct"))fillT();
+ const nv=$("nav"),ab=nv&&nv.querySelector("button.on");if(ab&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=ab.offsetLeft-(nv.clientWidth-ab.offsetWidth)/2}
 render();
 </script>
 </body>
