@@ -89,6 +89,7 @@ tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 .cal b{display:block;font-weight:550;font-size:.74rem;line-height:1.4;padding:2px 6px;border-radius:6px;border-left:3px solid var(--c);background:var(--card);background:color-mix(in srgb,var(--c) 15%,var(--card));color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal em{font-style:normal;font-size:.72rem;color:var(--mut);padding-left:4px}
 .kalfoot{margin:14px 0 0;font-size:.9rem}
+.inst{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;background:var(--soft);border-color:transparent}
 .leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;font-size:.84rem;color:var(--mut);align-items:center}
 .leg span{display:inline-flex;align-items:center;gap:6px}
 .leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
@@ -455,9 +456,16 @@ async function delZw(id){if(!confirm("Zweigstellen-Account wirklich löschen?"))
  try{await fn({aktion:"loeschen",id});zerr="";neu=null}catch(e){zerr=msg(e)}await laden()}
 
 /* ---- Als App installieren ---- */
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;const a=document.activeElement;if(me&&tab==="konto"&&(!a||a===document.body))render()});
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;const a=document.activeElement;if(me&&(!a||a===document.body))render()});
 addEventListener("appinstalled",()=>{instEv=null;render()});
 const imApp=()=>(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+let instNein=false;try{instNein=localStorage.getItem("instNein")==="1"}catch(e){}
+const istIos=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function instWeg(){instNein=true;try{localStorage.setItem("instNein","1")}catch(e){}render()}
+function instBanner(){if(!me||!isTeam(me)||instNein||imApp())return"";
+ if(instEv)return `<div class="card inst" role="region" aria-label="App installieren"><div><b>Als App installieren</b><br><span class="mut">Ein Klick, danach startest du das Portal wie ein Programm.</span></div><div class="row" style="gap:8px"><button class="p" style="margin:0" onclick="appInstall()">Installieren</button><button class="s" onclick="instWeg()">Nicht jetzt</button></div></div>`;
+ if(istIos())return `<div class="card inst" role="region" aria-label="App installieren"><div><b>Als App installieren</b><br><span class="mut">Tippe unten auf „Teilen“ und dann auf „Zum Home-Bildschirm“.</span></div><button class="s" onclick="instWeg()">Verstanden</button></div>`;
+ return""}
 async function appInstall(){if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;render()}
 function appCard(){return `<div class="card"><h2>Als App installieren</h2>${imApp()?'<p class="mut" style="margin:0">Du nutzt das Fahrschulportal bereits als App.</p>':`<p class="mut" style="margin-top:0">Das Fahrschulportal lässt sich wie ein Programm auf dem Computer oder Handy installieren. Es bekommt ein eigenes Symbol und öffnet in einem eigenen Fenster. Die Daten bleiben sicher auf dem Server.</p>
  ${instEv?'<button class="p" style="margin-top:0" onclick="appInstall()">App installieren</button>':'<p style="margin:0"><b>Computer (Chrome oder Edge):</b> Klicke rechts in der Adresszeile auf das Installieren-Symbol, oder im Browser-Menü auf „Seite als App installieren“.<br><b>iPhone (Safari):</b> Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.<br><b>Android (Chrome):</b> Menü, dann „App installieren“.</p>'}`}</div>`}
@@ -518,7 +526,7 @@ async function abm(id){await aktion(sb.from("teilnahmen").delete().match({kurs_i
 function render(){
  $("#out").hidden=!me;$("#who").innerHTML=me?`<span class="av">${esc(((me.vorname||"?").charAt(0)+(me.nachname||"").charAt(0)).toUpperCase())}</span><span class="wn">${esc(nm(me))}</span>`:"";
  const top=me&&hinweis?`<div class="card" role="status" style="border-color:var(--ok);color:var(--ok)">${esc(hinweis)}</div>`:"";
- $("#app").innerHTML=!konfiguriert?configView():recovery?recoveryView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+(isSchule(me)?schoolView():me.rolle==="mitarbeiter"?teamView():studentView());
+ $("#app").innerHTML=!konfiguriert?configView():recovery?recoveryView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+instBanner()+(isSchule(me)?schoolView():me.rolle==="mitarbeiter"?teamView():studentView());
  if($("#ct"))fillT();
  const nv=$("nav"),ab=nv&&nv.querySelector("button.on");if(ab&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=ab.offsetLeft-(nv.clientWidth-ab.offsetWidth)/2}
 render();
