@@ -237,7 +237,7 @@ async function start(session){
   if(!session){me=null;P=[];K=[];T=[];chatReset();return render()}
   const {data,error}=await sb.from("profiles").select("*").eq("id",session.user.id).single();
   if(error||!data){err="Dein Profil konnte nicht geladen werden. Bitte melde dich erneut an.";await sb.auth.signOut();return render()}
-  me=data;PREF=(session.user.user_metadata&&session.user.user_metadata.kalender)||{};tab=isTeam(data)?"kal":"schueler";selS=null;editS=false;pendingMail=null;err="";ok="";
+  me=data;PREF=(session.user.user_metadata&&session.user.user_metadata.kalender)||{};tab=/[?&]chat=1/.test(location.search)?"chat":isTeam(data)?"kal":"schueler";selS=null;editS=false;pendingMail=null;err="";ok="";
   hinweis=kamVonMail?"Danke, deine E-Mail-Adresse ist bestätigt.":"";
   await laden()}
 async function laden(){
@@ -252,7 +252,7 @@ async function laden(){
   if(!isSchule(me)){const pr=await sb.from("profiles").select("*").eq("id",me.id).single();if(pr.data)me=pr.data}
   if(me.rolle==="haupt")await ladeCodes();
   if(!chatOK&&!chatErr)await ladeChat();
-  render()}
+  render();pushPruefen()}
 const neuCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,"0")).join("");
 async function ladeCodes(){qrErr="";const c=await sb.from("anmeldecodes").select("*");if(c.error){qrErr=c.error.message;return}
   CODES={};(c.data||[]).forEach(x=>CODES[x.klasse]=x.code);
@@ -286,7 +286,7 @@ if(konfiguriert)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
 async function login(){let e=$("#le").value.trim();const p=$("#lp").value;err="";ok="";if(e&&!e.includes("@"))e=e.toLowerCase()+"@mitarbeiter.verkehrsinstitut-starick.de";
   const {error}=await sb.auth.signInWithPassword({email:e,password:p});
   if(error){err=msg(error);if(/not confirmed/i.test(error.message))pendingMail=e;render()}}
-async function logout(){await sb.auth.signOut()}
+async function logout(){await pushAbmelden();await sb.auth.signOut()}
 async function register(){const g=i=>$("#"+i).value.trim();
   if(!REG){err="Die Registrierung ist nur über den QR-Code der Fahrschule möglich.";return render()}
   const d={vorname:g("rv"),nachname:g("rn"),geb:g("rg"),ort:g("ro"),telefon:g("rt"),hat:checked("hat"),will:[REG.k],code:REG.c},e=g("re"),pw=$("#rp").value;
@@ -583,7 +583,7 @@ function kontoView(){const u=me;
  <label>Neues Passwort wiederholen</label><input id="kw" type="password" autocomplete="new-password">
  <h3>Zur Bestätigung</h3><label>Aktuelles Passwort</label><input id="ka" type="password" autocomplete="current-password">
  <button class="p" onclick="saveKonto()">Änderungen speichern</button>
- ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+profilCard()+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?qrCard()+zweigCard():"")+(isTeam(u)?appCard():"")}
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+profilCard()+pushCard()+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?qrCard()+zweigCard():"")+(isTeam(u)?appCard():"")}
 async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("#kn").value,w=$("#kw").value;ok="";err="";
  if(!$("#ka").value){err="Bitte das aktuelle Passwort eingeben.";return render()}
  if(!e||!e.includes("@")){err="Bitte eine gültige E-Mail-Adresse eingeben.";return render()}
@@ -669,6 +669,35 @@ function profilCard(){const c=kontakt(me.id)||{name:nm(me)};
  <label for="pinfo">Beschreibung (maximal 150 Zeichen)</label><input id="pinfo" maxlength="150" value="${esc(me.info||"")}" placeholder="z. B. Fahrlehrer für Klasse B und A">
  <button class="p" onclick="profilSave()">Beschreibung speichern</button>${pmsg?`<p role="status" style="color:var(--ok)">${esc(pmsg)}</p>`:""}</div>`}
 
+/* ---- Benachrichtigungen (Push) ---- */
+const VAPID_PUBLIC="BAhkgW_mNLJK8ClgQQ75pZ-a6a9whneOOPjMQMlQ_Tdw_YPsu3lqsJ6vUnQBjS9jVdLL7shmOWhxDYMhJuRADvs";
+let PUSHST="",pushMsg="",pushNein=false;try{pushNein=localStorage.getItem("pushNein")==="1"}catch(e){}
+const pushOk=()=>"serviceWorker"in navigator&&"PushManager"in window&&"Notification"in window;
+const b64u=s=>{const p="=".repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+async function pushPruefen(){let st="nein";
+ if(!pushOk())st=istIos()&&!imApp()?"ios":"nein";
+ else if(Notification.permission==="denied")st="blockiert";
+ else{try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();st=sub&&Notification.permission==="granted"?"an":"aus"}catch(e){st="aus"}}
+ if(st!==PUSHST){PUSHST=st;if(me)render()}}
+async function pushAn(){pushMsg="";
+ try{const perm=await Notification.requestPermission();
+  if(perm!=="granted"){pushMsg="Benachrichtigungen wurden nicht erlaubt. Du kannst sie in den Einstellungen des Browsers oder Handys freigeben.";PUSHST="";await pushPruefen();return render()}
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
+  const j=sub.toJSON(),{error}=await sb.rpc("push_abo_setzen",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});
+  if(error)throw error;pushMsg="Benachrichtigungen sind eingeschaltet."}catch(e){pushMsg="Das Einschalten hat nicht geklappt: "+msg(e)}
+ PUSHST="";await pushPruefen();render()}
+async function pushAus(){pushMsg="";
+ try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await sb.rpc("push_abo_loeschen",{p_endpoint:sub.endpoint});await sub.unsubscribe()}pushMsg="Benachrichtigungen sind ausgeschaltet."}catch(e){pushMsg=msg(e)}
+ PUSHST="";await pushPruefen();render()}
+async function pushAbmelden(){try{if(!pushOk())return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await sb.rpc("push_abo_loeschen",{p_endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){}}
+function pushWeg(){pushNein=true;try{localStorage.setItem("pushNein","1")}catch(e){}render()}
+function pushBanner(){if(!me||pushNein||(PUSHST!=="aus"&&PUSHST!=="ios"))return"";
+ return `<div class="card inst" role="region" aria-label="Benachrichtigungen"><div><b>Benachrichtigungen einschalten</b><br><span class="mut">${PUSHST==="ios"?"Auf dem iPhone: Zuerst unten auf „Teilen“ und „Zum Home-Bildschirm“ tippen, dann die App öffnen und hier einschalten.":"Du bekommst eine Mitteilung bei neuen Nachrichten und Erinnerungen, auch wenn das Portal geschlossen ist."}</span></div><div class="row" style="gap:8px">${PUSHST==="aus"?'<button class="p" style="margin:0" onclick="pushAn()">Einschalten</button>':""}<button class="s" onclick="pushWeg()">Nicht jetzt</button></div></div>`}
+function pushCard(){const t={an:"Eingeschaltet auf diesem Gerät.",aus:"Ausgeschaltet.",blockiert:"Vom Browser blockiert. Erlaube Benachrichtigungen für diese Seite in den Einstellungen.",ios:"Auf dem iPhone nur möglich, wenn das Portal über „Zum Home-Bildschirm“ installiert ist und iOS 16.4 oder neuer läuft.",nein:"Auf diesem Gerät nicht verfügbar."}[PUSHST||"nein"];
+ return `<div class="card"><h2>Benachrichtigungen</h2><p class="mut" style="margin-top:0">Mitteilung aufs Handy bei neuen Chat-Nachrichten und Erinnerungen. Der Inhalt der Nachricht steht nicht in der Mitteilung.</p><p><b>${esc(t)}</b></p>
+ ${PUSHST==="aus"?'<button class="p" style="margin-top:0" onclick="pushAn()">Einschalten</button>':PUSHST==="an"?'<button class="s" onclick="pushAus()">Ausschalten</button>':""}${pushMsg?`<p role="status" style="color:var(--ok)">${esc(pushMsg)}</p>`:""}</div>`}
+
 /* ---- Chat ---- */
 let KONT=[],NACHR=[],GEL={},chatKey=null,chatErr="",chatOK=false,chatQ="",CH=null,chatTimer=null;
 const kontakt=id=>KONT.find(x=>x.id===id);
@@ -688,7 +717,7 @@ function chatLive(){if(CH||!me)return;
  if(!chatTimer)chatTimer=setInterval(async()=>{if(me&&chatOK&&document.visibilityState==="visible"){await ladeChat(false);chatUpdate()}},30000)}
 function chatNeu(m){if(!m||NACHR.some(x=>x.id===m.id))return;NACHR.push(m);
  if(tab==="chat"&&m.chat===chatKey&&m.absender_id!==me.id)chatGelesen(m.chat);chatUpdate()}
-function chatListe(){const c=[],sch={name:"Fahrschule",sub:"Verkehrsinstitut Starick"};
+function chatListe(){const c=[{key:"e:"+me.id,name:"Erinnerungen",sub:"Automatische Hinweise",bot:true}],sch={name:"Fahrschule",sub:"Verkehrsinstitut Starick"};
  if(me.rolle==="schueler"){c.push({...sch,key:"s:"+me.id,schule:true});const l=kontakt(me.lehrer_id);if(l)c.push({key:dKey(me.id,l.id),name:l.name,bild:l.bild,info:l.info,sub:"Fahrlehrer"})}
  else if(me.rolle==="mitarbeiter"){c.push({...sch,key:"s:"+me.id,schule:true});KONT.filter(x=>x.rolle==="schueler").forEach(x=>c.push({key:dKey(me.id,x.id),name:x.name,bild:x.bild,info:x.info,sub:"Fahrschüler"}))}
  else{KONT.filter(x=>x.rolle==="schueler"||x.rolle==="mitarbeiter").forEach(x=>c.push({key:"s:"+x.id,name:x.name,bild:x.bild,info:x.info,sub:x.rolle==="schueler"?"Fahrschüler":"Fahrlehrer"}));
@@ -698,22 +727,22 @@ const unreadMap=()=>{const un={};NACHR.forEach(m=>{if(m.absender_id!==me.id&&m.c
 const zeitK=ts=>{const d=new Date(ts),h=new Date(),g=new Date(h-864e5),s=x=>x.toDateString();
  return s(d)===s(h)?d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):s(d)===s(g)?"Gestern":d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"})};
 function chatListHtml(){const lm={};NACHR.forEach(m=>lm[m.chat]=m);const un=unreadMap(),q=chatQ.trim().toLowerCase();
- let l=chatListe();if(q)l=l.filter(c=>c.name.toLowerCase().includes(q));else if(isSchule(me))l=l.filter(c=>lm[c.key]);
+ let l=chatListe();if(q)l=l.filter(c=>c.name.toLowerCase().includes(q));else if(isSchule(me))l=l.filter(c=>c.bot||lm[c.key]);
  l.sort((a,b)=>((lm[b.key]||{}).created_at||"").localeCompare((lm[a.key]||{}).created_at||"")||a.name.localeCompare(b.name,"de"));
  return l.map(c=>{const m=lm[c.key],n=un[c.key];
-  return `<button class="ci ${c.key===chatKey?"on":""}" onclick="chatWahl('${esc(c.key)}')">${c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${m?esc((m.absender_id===me.id?"Du: ":"")+m.text.slice(0,70)):esc(c.sub||"")}</span></span><span class="ct">${m?`<time>${zeitK(m.created_at)}</time>`:""}${n?`<i class="nb">${n}</i>`:""}</span></button>`}).join("")
+  return `<button class="ci ${c.key===chatKey?"on":""}" onclick="chatWahl('${esc(c.key)}')">${c.bot?'<span class="av">🔔</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${m?esc((m.absender_id===me.id?"Du: ":"")+m.text.split("\n")[0].slice(0,70)):esc(c.sub||"")}</span></span><span class="ct">${m?`<time>${zeitK(m.created_at)}</time>`:""}${n?`<i class="nb">${n}</i>`:""}</span></button>`}).join("")
   ||`<p class="mut" style="padding:16px">${isSchule(me)&&!q?"Noch keine Chats. Suche oben nach einem Namen, um einen Chat zu starten.":"Keine Treffer."}</p>`}
-function msgsHtml(){let last="";const dk=chatKey&&chatKey[0]!=="d";
+function msgsHtml(){let last="";const dk=chatKey&&chatKey[0]!=="d"&&chatKey[0]!=="e";
  return NACHR.filter(m=>m.chat===chatKey).map(m=>{const d=new Date(m.created_at),tag=d.toLocaleDateString("sv-SE"),mine=m.absender_id===me.id;let sep="";
   if(tag!==last){last=tag;const h=new Date().toLocaleDateString("sv-SE"),g=new Date(Date.now()-864e5).toLocaleDateString("sv-SE");sep=`<div class="msep"><span>${tag===h?"Heute":tag===g?"Gestern":dDE(tag)}</span></div>`}
   const k=kontakt(m.absender_id),who=!mine&&dk?`<b>${esc(k?k.name:"Fahrschule")}</b>`:"";
   return sep+`<div class="mrow ${mine?"me":""}"><div class="mb">${who}${esc(m.text)}<time>${d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</time></div></div>`}).join("")
-  ||'<p class="mut" style="text-align:center;margin-top:30px">Noch keine Nachrichten. Schreib die erste.</p>'}
+  ||`<p class="mut" style="text-align:center;margin-top:30px">${chatKey&&chatKey[0]==="e"?"Noch keine Erinnerungen. Hier erscheinen automatisch Hinweise zu Fahrstunden und Terminen.":"Noch keine Nachrichten. Schreib die erste."}</p>`}
 function chatMainHtml(){const c=chatListe().find(x=>x.key===chatKey);
  if(!c)return '<div class="cempty"><div><div style="font-size:2.4rem">💬</div><p>Wähle links einen Chat aus.</p></div></div>';
- return `<div class="chd"><button class="s cback" onclick="chatZurueck()" aria-label="Zurück zur Chatliste">‹</button>${c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${esc(c.info||c.sub||"")}</span></span></div>
+ return `<div class="chd"><button class="s cback" onclick="chatZurueck()" aria-label="Zurück zur Chatliste">‹</button>${c.bot?'<span class="av">🔔</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${esc(c.info||c.sub||"")}</span></span></div>
  <div class="cmsgs" id="cmsgs">${msgsHtml()}</div>
- <div class="cinp"><textarea id="cin" rows="1" maxlength="2000" placeholder="Nachricht schreiben" aria-label="Nachricht" onkeydown="cinKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea><button class="send" onclick="chatSend()" aria-label="Senden"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 20.5v-6.4l9-2.1-9-2.1V3.5L22 12 3 20.5z"/></svg></button></div>`}
+ ${chatKey[0]==="e"?'<div class="cinp" style="justify-content:center"><small class="mut">Diese Nachrichten werden automatisch gesendet.</small></div>':`<div class="cinp"><textarea id="cin" rows="1" maxlength="2000" placeholder="Nachricht schreiben" aria-label="Nachricht" onkeydown="cinKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea><button class="send" onclick="chatSend()" aria-label="Senden"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 20.5v-6.4l9-2.1-9-2.1V3.5L22 12 3 20.5z"/></svg></button></div>`}`}
 function chatView(){
  if(chatErr)return `<div class="card"><h2>Chat</h2><p class="err" role="alert">Der Chat ist noch nicht eingerichtet oder nicht erreichbar (${esc(chatErr)}). Wurde SQL-Teil 13 ausgeführt?</p></div>`;
  return `<div class="chat ${chatKey?"open":""}"><aside class="cl"><div class="cls"><input id="cq" type="search" placeholder="Suchen oder neuen Chat starten" aria-label="Chats durchsuchen" value="${esc(chatQ)}" oninput="chatQ=this.value;$('#clist').innerHTML=chatListHtml()"></div><div id="clist">${chatListHtml()}</div></aside><section class="cm" id="cmain">${chatMainHtml()}</section></div>`}
@@ -738,11 +767,12 @@ function navTo(k){tab=k;selS=null;editS=false;err="";ok="";kok="";kerr="";zerr="
 function render(){
  $("#out").hidden=!me;$("#chatbtn").hidden=!me;$("#who").innerHTML=me?`${avatar(kontakt(me.id)||{name:nm(me)})}<span class="wn">${esc(nm(me))}</span>`:"";
  const top=me&&hinweis?`<div class="card" role="status" style="border-color:var(--ok);color:var(--ok)">${esc(hinweis)}</div>`:"";
- $("#app").innerHTML=!konfiguriert?configView():recovery?recoveryView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+instBanner()+(isSchule(me)?schoolView():me.rolle==="mitarbeiter"?teamView():studentView());
+ $("#app").innerHTML=!konfiguriert?configView():recovery?recoveryView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+instBanner()+pushBanner()+(isSchule(me)?schoolView():me.rolle==="mitarbeiter"?teamView():studentView());
  if($("#ct"))fillT();
  chatBadges();
  const nv=$("nav"),ab=nv&&nv.querySelector("button.on");if(ab&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=ab.offsetLeft-(nv.clientWidth-ab.offsetWidth)/2}
 render();
+try{if("serviceWorker"in navigator&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener("message",e=>{if(me&&e.data&&e.data.chat!==undefined){if(e.data.chat)chatKey=e.data.chat;chatOeffnen()}})}catch(e){}
 try{if("serviceWorker"in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 </script>
 </body>
