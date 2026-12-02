@@ -549,7 +549,7 @@ const imApp=()=>(window.matchMedia&&matchMedia("(display-mode: standalone)").mat
 let instNein=false;try{instNein=localStorage.getItem("instNein")==="1"}catch(e){}
 const istIos=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function instWeg(){instNein=true;try{localStorage.setItem("instNein","1")}catch(e){}render()}
-function instBanner(){if(!me||!isTeam(me)||instNein||imApp())return"";
+function instBanner(){if(!me||instNein||imApp())return"";
  if(instEv)return `<div class="card inst" role="region" aria-label="App installieren"><div><b>Als App installieren</b><br><span class="mut">Ein Klick, danach startest du das Portal wie ein Programm.</span></div><div class="row" style="gap:8px"><button class="p" style="margin:0" onclick="appInstall()">Installieren</button><button class="s" onclick="instWeg()">Nicht jetzt</button></div></div>`;
  if(istIos())return `<div class="card inst" role="region" aria-label="App installieren"><div><b>Als App installieren</b><br><span class="mut">Tippe unten auf „Teilen“ und dann auf „Zum Home-Bildschirm“.</span></div><button class="s" onclick="instWeg()">Verstanden</button></div>`;
  return""}
@@ -583,7 +583,7 @@ function kontoView(){const u=me;
  <label>Neues Passwort wiederholen</label><input id="kw" type="password" autocomplete="new-password">
  <h3>Zur Bestätigung</h3><label>Aktuelles Passwort</label><input id="ka" type="password" autocomplete="current-password">
  <button class="p" onclick="saveKonto()">Änderungen speichern</button>
- ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+profilCard()+pushCard()+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?qrCard()+zweigCard():"")+(isTeam(u)?appCard():"")}
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+profilCard()+pushCard()+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?qrCard()+zweigCard():"")+appCard()}
 async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("#kn").value,w=$("#kw").value;ok="";err="";
  if(!$("#ka").value){err="Bitte das aktuelle Passwort eingeben.";return render()}
  if(!e||!e.includes("@")){err="Bitte eine gültige E-Mail-Adresse eingeben.";return render()}
