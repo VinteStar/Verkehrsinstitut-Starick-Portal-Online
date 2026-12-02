@@ -89,6 +89,13 @@ tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 .cal b{display:block;font-weight:550;font-size:.74rem;line-height:1.4;padding:2px 6px;border-radius:6px;border-left:3px solid var(--c);background:var(--card);background:color-mix(in srgb,var(--c) 15%,var(--card));color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal em{font-style:normal;font-size:.72rem;color:var(--mut);padding-left:4px}
 .kalfoot{margin:14px 0 0;font-size:.9rem}
+.qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin:14px 0}
+.qrbox{border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.qrbox svg{width:100%;max-width:150px;height:auto;border-radius:6px}
+#druck{display:none}
+@media print{body.drucke{background:#fff!important;color:#000}body.drucke>*:not(#druck){display:none!important}body.drucke #druck{display:block}
+#druck section{page-break-after:always;text-align:center;padding-top:40px;font-family:system-ui,sans-serif}#druck section:last-child{page-break-after:auto}
+#druck .qrp svg{width:440px;height:440px;margin:20px auto;display:block}#druck h1{font-size:30px;margin:0}#druck h2{font-size:22px;font-weight:500}}
 .inst{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;background:var(--soft);border-color:transparent}
 .leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;font-size:.84rem;color:var(--mut);align-items:center}
 .leg span{display:inline-flex;align-items:center;gap:6px}
@@ -115,6 +122,7 @@ tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 <body>
 <header><div class="hin"><div class="brand"><div><b>Verkehrsinstitut Starick</b><small>Fahrschulportal<span class="ort"> · Forst (Lausitz)</span></small></div></div><div class="usr"><span id="who"></span><button id="out" hidden onclick="logout()">Abmelden</button></div></div></header>
 <main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 /* ===== KONFIGURATION – hier eintragen ===== */
@@ -139,7 +147,9 @@ const konfiguriert=!SUPABASE_URL.startsWith("HIER")&&!SUPABASE_KEY.startsWith("H
 const sb=konfiguriert?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 const kamVonMail=/type=(signup|email_change)/.test(location.hash);
 const mon1=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)};
-let me=null,P=[],K=[],T=[],V=[],A=[],B=[],neu=null,PREF={},kok="",kerr="",zerr="",instEv=null,recovery=false,BEL={},tab="schueler",selS=null,calM=mon1(),err="",ok="",hinweis="",pendingMail=null,regMode=0,lade=true;
+const REG=(()=>{const q=new URLSearchParams(location.search),k=(q.get("k")||"").toUpperCase(),c=q.get("c")||"";return KLASSEN.includes(k)&&/^[A-Za-z0-9]{10,64}$/.test(c)?{k,c}:null})();
+let CODES={},qrErr="";
+let me=null,P=[],K=[],T=[],V=[],A=[],B=[],neu=null,PREF={},kok="",kerr="",zerr="",instEv=null,recovery=false,BEL={},tab="schueler",selS=null,calM=mon1(),err="",ok="",hinweis="",pendingMail=null,regMode=REG?1:0,lade=true;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dDE=i=>i?i.split("-").reverse().join("."):"";
@@ -156,6 +166,7 @@ function msg(e){const m=(e&&e.message)||String(e);
   if(/already registered|already been registered/i.test(m))return"Diese E-Mail-Adresse ist schon registriert.";
   if(/different from the old/i.test(m))return"Das neue Passwort muss sich vom alten unterscheiden.";
   if(/rate limit|too many/i.test(m))return"Zu viele Versuche. Bitte warte einen Moment und versuche es dann noch einmal.";
+  if(/Database error saving new user/i.test(m))return"Dieser Anmelde-QR-Code ist ungültig oder nicht mehr aktuell. Bitte scanne den aktuellen QR-Code der Fahrschule.";
   if(/row-level security|permission denied/i.test(m))return"Dazu hast du keine Berechtigung.";
   return m}
 
@@ -188,7 +199,29 @@ async function laden(){
   const fs=await sb.from("fahrstunden").select("*").order("datum").order("von");S=fs.data||[];if(me.rolle==="schueler"){const ml=await sb.rpc("mein_lehrer");MEINL=ml.data||""}
   const m=getP(me.id);if(m)me=m;
   if(!isSchule(me)){const pr=await sb.from("profiles").select("*").eq("id",me.id).single();if(pr.data)me=pr.data}
+  if(me.rolle==="haupt")await ladeCodes();
   render()}
+const neuCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,"0")).join("");
+async function ladeCodes(){qrErr="";const c=await sb.from("anmeldecodes").select("*");if(c.error){qrErr=c.error.message;return}
+  CODES={};(c.data||[]).forEach(x=>CODES[x.klasse]=x.code);
+  const fehlt=KLASSEN.filter(k=>!CODES[k]);
+  if(fehlt.length){const rows=fehlt.map(k=>({klasse:k,code:neuCode()}));const u=await sb.from("anmeldecodes").upsert(rows);if(u.error)qrErr=u.error.message;else rows.forEach(x=>CODES[x.klasse]=x.code)}}
+const qrUrl=k=>location.origin+location.pathname+"?k="+k+"&c="+CODES[k];
+function qrSvg(t){if(typeof qrcode==="undefined")return"";const q=qrcode(0,"M");q.addData(t);q.make();const n=q.getModuleCount(),m=4;let p="";
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p+=`M${x+m},${y+m}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges" role="img" aria-label="QR-Code"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#000"/></svg>`}
+function qrCard(){
+ if(qrErr)return `<div class="card"><h2>Anmelde-QR-Codes</h2><p class="err" role="alert">Die Codes konnten nicht geladen werden (${esc(qrErr)}). Wurde SQL-Teil 10 ausgeführt?</p></div>`;
+ return `<div class="card"><h2>Anmelde-QR-Codes</h2><p class="mut" style="margin-top:0">Für jede Führerscheinklasse gibt es einen QR-Code. Fahrschüler können sich nur damit registrieren, die Klasse wird automatisch gesetzt. Drucke den Code aus und lege ihn in der Fahrschule aus.</p>
+ <div class="qrgrid">${KLASSEN.filter(k=>CODES[k]).map(k=>`<div class="qrbox">${qrSvg(qrUrl(k))||'<p class="mut" style="font-size:.8rem;word-break:break-all">QR-Bibliothek nicht geladen. Link:<br>'+esc(qrUrl(k))+"</p>"}<b>Klasse ${esc(k)}</b><div class="row" style="justify-content:center;gap:6px"><button class="s" onclick="qrDruck('${k}')">Drucken</button><button class="s" onclick="qrNeu('${k}')">Neuer Code</button></div></div>`).join("")}</div>
+ <button class="p" onclick="qrDruck()">Alle ausdrucken</button>
+ <p class="mut" style="font-size:.88rem;margin-bottom:0">„Neuer Code“ macht den bisherigen QR-Code ungültig, zum Beispiel falls er in falsche Hände geraten ist. Bereits registrierte Fahrschüler sind nicht betroffen.</p></div>`}
+async function qrNeu(k){if(!confirm("Neuen Code für Klasse "+k+" erzeugen? Bereits ausgedruckte QR-Codes dieser Klasse funktionieren dann nicht mehr."))return;
+  const {error}=await sb.from("anmeldecodes").upsert([{klasse:k,code:neuCode()}]);err=error?msg(error):"";await laden()}
+function qrDruck(k){const ks=k?[k]:KLASSEN.filter(x=>CODES[x]);let d=$("#druck");if(!d){d=document.createElement("div");d.id="druck";document.body.appendChild(d)}
+  d.innerHTML=ks.map(x=>`<section><h1>Verkehrsinstitut Starick</h1><h2>Anmeldung als Fahrschüler · Klasse ${esc(x)}</h2><div class="qrp">${qrSvg(qrUrl(x))}</div><p>QR-Code mit der Handy-Kamera scannen und registrieren.</p></section>`).join("");
+  document.body.classList.add("drucke");setTimeout(()=>window.print(),80)}
+addEventListener("afterprint",()=>{document.body.classList.remove("drucke");const d=$("#druck");if(d)d.innerHTML=""});
 async function aktion(p){const {error}=await p;err=error?msg(error):"";await laden()}
 if(konfiguriert)sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
   if(ev==="INITIAL_SESSION")lade=false;
@@ -203,9 +236,9 @@ async function login(){let e=$("#le").value.trim();const p=$("#lp").value;err=""
   if(error){err=msg(error);if(/not confirmed/i.test(error.message))pendingMail=e;render()}}
 async function logout(){await sb.auth.signOut()}
 async function register(){const g=i=>$("#"+i).value.trim();
-  const d={vorname:g("rv"),nachname:g("rn"),geb:g("rg"),hat:checked("hat"),will:checked("will")},e=g("re"),pw=$("#rp").value;
-  if(!e||!d.vorname||!d.nachname||!d.geb||pw.length<6){err="Bitte alle Felder ausfüllen. Das Passwort braucht mindestens 6 Zeichen.";return render()}
-  if(!d.will.length){err="Bitte mindestens eine gewünschte Klasse wählen.";return render()}
+  if(!REG){err="Die Registrierung ist nur über den QR-Code der Fahrschule möglich.";return render()}
+  const d={vorname:g("rv"),nachname:g("rn"),geb:g("rg"),ort:g("ro"),hat:checked("hat"),will:[REG.k],code:REG.c},e=g("re"),pw=$("#rp").value;
+  if(!e||!d.vorname||!d.nachname||!d.geb||!d.ort||pw.length<6){err="Bitte alle Felder ausfüllen. Das Passwort braucht mindestens 6 Zeichen.";return render()}
   if(!$("#rd").checked){err="Bitte stimme der Speicherung deiner Daten zu.";return render()}
   const {data,error}=await sb.auth.signUp({email:e,password:pw,options:{data:d,emailRedirectTo:mailUrl()}});
   if(error){err=msg(error);return render()}
@@ -215,13 +248,12 @@ const mailUrl=()=>location.href.split("#")[0];
 async function nochmal(){const {error}=await sb.auth.resend({type:"signup",email:pendingMail,options:{emailRedirectTo:mailUrl()}});
   err=error?msg(error):"";ok=error?"":"Die E-Mail wurde erneut gesendet.";render()}
 function go(r){regMode=r;err="";ok="";render()}
-function authView(reg){return `<div class="card" style="max-width:520px;margin:20px auto"><h1 class="authh">Willkommen im Fahrschulportal</h1><p class="mut" style="margin:0 0 16px">Melde dich an oder registriere dich als Fahrschüler.</p>
- <nav><button class="${reg===1?"":"on"}" onclick="go(0)">Anmelden</button><button class="${reg===1?"on":""}" onclick="go(1)">Als Fahrschüler registrieren</button></nav>
- ${reg===2?forgotHtml():reg?`<div class="grid"><div><label>Vorname</label><input id="rv"></div><div><label>Nachname</label><input id="rn"></div></div>
- <label>E-Mail-Adresse</label><input id="re" type="email"><label>Geburtsdatum</label><input id="rg" type="date">
+function authView(reg){return `<div class="card" style="max-width:520px;margin:20px auto"><h1 class="authh">Willkommen im Fahrschulportal</h1><p class="mut" style="margin:0 0 16px">${REG?`Melde dich an oder registriere dich für die Klasse <b>${esc(REG.k)}</b>.`:"Melde dich an. Die Registrierung als Fahrschüler ist nur über den QR-Code der Fahrschule möglich."}</p>
+ <nav><button class="${reg===1?"":"on"}" onclick="go(0)">Anmelden</button>${REG?`<button class="${reg===1?"on":""}" onclick="go(1)">Registrieren</button>`:""}</nav>
+ ${reg===2?forgotHtml():reg&&REG?`<div class="grid"><div><label>Vorname</label><input id="rv"></div><div><label>Nachname</label><input id="rn"></div></div>
+ <label>E-Mail-Adresse</label><input id="re" type="email"><div class="grid"><div><label>Geburtsdatum</label><input id="rg" type="date"></div><div><label>Wohnort (nur die Stadt)</label><input id="ro" autocomplete="address-level2"></div></div><label>Führerscheinklasse</label><p style="margin:0"><b>${esc(REG.k)}</b></p>
  <label>Passwort (mindestens 6 Zeichen)</label><input id="rp" type="password" autocomplete="new-password">
  <h3>Führerscheinklassen, die du schon hast</h3><div class="grid">${chips("hat")}</div>
- <h3>Klassen, die du machen willst</h3><div class="grid">${chips("will")}</div>
  <label class="chk" style="margin-top:14px"><input type="checkbox" id="rd">Ich bin einverstanden, dass das Verkehrsinstitut Starick meine Daten zur Durchführung der Fahrausbildung speichert.</label>
  <button class="p" onclick="register()">Registrieren</button>`:
  `<label>E-Mail oder Benutzername</label><input id="le" autocapitalize="none"><label>Passwort</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')login()">
@@ -255,7 +287,7 @@ function studentList(){const l=P.filter(u=>u.rolle==="schueler");
 function studentDetail(u){
  const mine=K.filter(c=>T.some(x=>x.kurs_id===c.id&&x.user_id===u.id)).sort(byDate);
  return `<div class="card"><div class="row"><h2>${esc(u.vorname)} ${esc(u.nachname)}</h2><button class="s" onclick="selS=null;render()">Zurück zur Liste</button></div>
- <div class="grid"><div><label>E-Mail</label>${esc(u.email)}</div><div><label>Geburtsdatum</label>${dDE(u.geb)}</div>
+ <div class="grid"><div><label>E-Mail</label>${esc(u.email)}</div><div><label>Geburtsdatum</label>${dDE(u.geb)}</div><div><label>Wohnort</label>${esc(u.ort||"–")}</div>
  <div><label>Hat bereits</label>${esc(u.hat.join(", ")||"keine")}</div><div><label>Will machen</label>${esc(u.will.join(", "))}</div></div></div>
  <div class="card"><h2>Fahrlehrer</h2><div class="row" style="justify-content:flex-start"><select id="zl" style="max-width:280px"><option value="">– keiner –</option>${P.filter(x=>x.rolle==="mitarbeiter").map(x=>`<option value="${x.id}" ${u.lehrer_id===x.id?"selected":""}>${esc(nm(x))}</option>`).join("")}</select><button class="s" onclick="zuordL('${u.id}')">Zuordnen</button></div>${errp()}</div>
  <div class="card"><h2>Theoriethemen</h2>${themenListe(u)}</div>
@@ -479,8 +511,8 @@ function dl(name,text,type){const a=document.createElement("a");a.href=URL.creat
 const cell=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
 const csv=rows=>"\ufeff"+rows.map(r=>r.map(cell).join(";")).join("\r\n");
 const heute=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"});
-function csvSchueler(){const rows=[["Vorname","Nachname","E-Mail","Geburtsdatum","Hat Klassen","Will Klassen","Themen abgeschlossen","Themen gesamt"]];
- P.filter(u=>u.rolle==="schueler").forEach(u=>{const p=progress(u);rows.push([u.vorname,u.nachname,u.email,dDE(u.geb),u.hat.join(", "),u.will.join(", "),p.d,p.n])});
+function csvSchueler(){const rows=[["Vorname","Nachname","E-Mail","Geburtsdatum","Wohnort","Hat Klassen","Will Klassen","Themen abgeschlossen","Themen gesamt"]];
+ P.filter(u=>u.rolle==="schueler").forEach(u=>{const p=progress(u);rows.push([u.vorname,u.nachname,u.email,dDE(u.geb),u.ort||"",u.hat.join(", "),u.will.join(", "),p.d,p.n])});
  dl(`Fahrschueler_${heute()}.csv`,csv(rows),"text/csv;charset=utf-8")}
 function csvKurse(){const rows=[["Fahrschüler","E-Mail","Klasse","Thema","Datum","Uhrzeit","Art","Ort","Anwesend"]];
  T.forEach(x=>{const u=getP(x.user_id),c=K.find(k=>k.id===x.kurs_id);if(u&&c)rows.push([u.vorname+" "+u.nachname,u.email,c.klasse,c.thema,dDE(c.datum),hh(c),c.art==="online"?"Online":"Vor Ort",c.ort,x.anwesend?"ja":"nein"])});
@@ -496,7 +528,7 @@ function kontoView(){const u=me;
  <label>Neues Passwort wiederholen</label><input id="kw" type="password" autocomplete="new-password">
  <h3>Zur Bestätigung</h3><label>Aktuelles Passwort</label><input id="ka" type="password" autocomplete="current-password">
  <button class="p" onclick="saveKonto()">Änderungen speichern</button>
- ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?zweigCard():"")+(isTeam(u)?appCard():"")}
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?qrCard()+zweigCard():"")+(isTeam(u)?appCard():"")}
 async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("#kn").value,w=$("#kw").value;ok="";err="";
  if(!$("#ka").value){err="Bitte das aktuelle Passwort eingeben.";return render()}
  if(!e||!e.includes("@")){err="Bitte eine gültige E-Mail-Adresse eingeben.";return render()}
