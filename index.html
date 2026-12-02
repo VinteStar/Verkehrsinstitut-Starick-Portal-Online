@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verkehrsinstitut Starick – Fahrschulportal</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1348b5">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fahrschulportal">
 <style>
 :root{--bg:#f3f5fa;--card:#fff;--tx:#0e1a2e;--mut:#5a6881;--line:#e2e7f0;--blau:#1348b5;--btn:#1348b5;--soft:#e8eefd;--gelb:#ffc61a;--ok:#15803d;--rot:#c62828;--sh:0 1px 2px rgba(14,26,46,.05),0 10px 28px -14px rgba(14,26,46,.18);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1220;--card:#121a2b;--tx:#e7ecf6;--mut:#93a1ba;--line:#243350;--blau:#8ab4ff;--btn:#3a66e8;--soft:#1a2a52;--gelb:#ffc61a;--ok:#4ade80;--rot:#ff8a80;--sh:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.6);color-scheme:dark}}
@@ -82,6 +88,7 @@ tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 .cal .td .dn{background:var(--btn);color:#fff}
 .cal b{display:block;font-weight:550;font-size:.74rem;line-height:1.4;padding:2px 6px;border-radius:6px;border-left:3px solid var(--c);background:var(--card);background:color-mix(in srgb,var(--c) 15%,var(--card));color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal em{font-style:normal;font-size:.72rem;color:var(--mut);padding-left:4px}
+.kalfoot{margin:14px 0 0;font-size:.9rem}
 .leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;font-size:.84rem;color:var(--mut);align-items:center}
 .leg span{display:inline-flex;align-items:center;gap:6px}
 .leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
@@ -95,7 +102,7 @@ tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 @media (max-width:640px){
  main{padding:14px 12px 48px}.card{padding:16px;border-radius:16px}
  nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
- .wn{display:none}.brand small{display:none}.brand b{font-size:.98rem}#out{padding:6px 10px}.hin{flex-wrap:nowrap;gap:10px}
+ .wn{display:none}.ort{display:none}.brand b{font-size:.98rem}#out{padding:6px 10px}.hin{flex-wrap:nowrap;gap:10px}
  .cal{gap:3px}.cal .d{min-height:56px;padding:4px 3px;border-radius:8px;align-items:center}
  .cal b{font-size:0;height:6px;padding:0;border-left:0;background:var(--c);width:100%;border-radius:3px}
  .cal em{display:none}
@@ -105,7 +112,7 @@ tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 </style>
 </head>
 <body>
-<header><div class="hin"><div class="brand"><div><b>Verkehrsinstitut Starick</b><small>Fahrschulportal · Forst (Lausitz)</small></div></div><div class="usr"><span id="who"></span><button id="out" hidden onclick="logout()">Abmelden</button></div></div></header>
+<header><div class="hin"><div class="brand"><div><b>Verkehrsinstitut Starick</b><small>Fahrschulportal<span class="ort"> · Forst (Lausitz)</span></small></div></div><div class="usr"><span id="who"></span><button id="out" hidden onclick="logout()">Abmelden</button></div></div></header>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -131,7 +138,7 @@ const konfiguriert=!SUPABASE_URL.startsWith("HIER")&&!SUPABASE_KEY.startsWith("H
 const sb=konfiguriert?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 const kamVonMail=/type=(signup|email_change)/.test(location.hash);
 const mon1=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1)};
-let me=null,P=[],K=[],T=[],V=[],A=[],B=[],neu=null,PREF={},kok="",kerr="",recovery=false,BEL={},tab="schueler",selS=null,calM=mon1(),err="",ok="",hinweis="",pendingMail=null,regMode=0,lade=true;
+let me=null,P=[],K=[],T=[],V=[],A=[],B=[],neu=null,PREF={},kok="",kerr="",zerr="",instEv=null,recovery=false,BEL={},tab="schueler",selS=null,calM=mon1(),err="",ok="",hinweis="",pendingMail=null,regMode=0,lade=true;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dDE=i=>i?i.split("-").reverse().join("."):"";
@@ -239,7 +246,7 @@ const configView=()=>`<div class="card"><h2>Einrichtung fehlt</h2><p>Bitte trage
 /* ---- Fahrschule ---- */
 function schoolView(){
  const t=[["kal","Kalender"],["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["konto","Mein Konto"]];
- return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';ok='';kok='';kerr='';hinweis='';neu=null;render()">${l}</button>`).join("")}</nav>`+
+ return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';selS=null;err='';ok='';kok='';kerr='';zerr='';hinweis='';neu=null;render()">${l}</button>`).join("")}</nav>`+
  (tab==="kal"?kalView():tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
 function studentList(){const l=P.filter(u=>u.rolle==="schueler");
  return `<div class="card"><h2>Fahrschüler (${l.length})</h2>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>E-Mail</th><th>Klassen</th><th>Fahrlehrer</th><th>Theorie-Stand</th><th></th></tr>
@@ -288,7 +295,7 @@ const navM=()=>`<div class="mn"><button class="s" aria-label="Vorheriger Monat" 
 const errp=()=>err?`<p class="err" role="alert">${esc(err)}</p>`:"";
 const nm=u=>`${u.vorname} ${u.nachname}`.trim();
 function teamView(){const t=[["kal","Kalender"],["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["konto","Mein Konto"]];
- return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';err='';ok='';kok='';kerr='';hinweis='';render()">${l}</button>`).join("")}</nav>`+(tab==="kal"?kalView():tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
+ return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="tab='${k}';err='';ok='';kok='';kerr='';zerr='';hinweis='';render()">${l}</button>`).join("")}</nav>`+(tab==="kal"?kalView():tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
 async function fn(body){const {data,error}=await sb.functions.invoke("mitarbeiter",{body});
  if(error){let m=error.message;try{const j=await error.context.json();m=j.fehler||m}catch(e){}throw new Error(m)}
  if(data&&data.fehler)throw new Error(data.fehler);return data}
@@ -296,7 +303,7 @@ function maView(){const l=P.filter(u=>u.rolle==="mitarbeiter");
  return errp()+`<div class="card"><h2>Mitarbeiter anlegen</h2><p class="mut">Nur der Name ist nötig. Benutzername und ein sechsstelliges Passwort werden automatisch erstellt.</p>
  <div class="grid"><div><label>Name</label><input id="mn"></div><div><label>E-Mail (optional)</label><input id="mm" type="email"></div><div><label>Telefon (optional)</label><input id="mt" type="tel"></div></div>
  <button class="p" onclick="addMa()">Mitarbeiter anlegen</button></div>`+
- (neu?`<div class="card" style="border:2px solid var(--gelb)" role="status"><h2>Zugangsdaten für ${esc(neu.name)}</h2><p>Benutzername: <b>${esc(neu.benutzername)}</b><br>Passwort: <b>${esc(neu.passwort)}</b></p><p class="mut">Das Passwort wird nur jetzt angezeigt. Bitte dem Mitarbeiter geben. Er soll es in den nächsten Tagen unter „Mein Konto“ ändern.</p></div>`:"")+
+ (neu&&neu.typ!=="zweig"?`<div class="card" style="border:2px solid var(--gelb)" role="status"><h2>Zugangsdaten für ${esc(neu.name)}</h2><p>Benutzername: <b>${esc(neu.benutzername)}</b><br>Passwort: <b>${esc(neu.passwort)}</b></p><p class="mut">Das Passwort wird nur jetzt angezeigt. Bitte dem Mitarbeiter geben. Er soll es in den nächsten Tagen unter „Mein Konto“ ändern.</p></div>`:"")+
  `<div class="card"><h2>Mitarbeiter (${l.length})</h2>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>Benutzername</th><th>E-Mail</th><th>Telefon</th><th></th></tr>${l.map(u=>`<tr><td>${esc(nm(u))}</td><td>${esc(u.benutzername)}</td><td>${esc(u.kontakt_email||"")}</td><td>${esc(u.telefon||"")}</td><td><button class="s" onclick="pwNeu('${u.id}')">Neues Passwort</button> <button class="s" onclick="delMa('${u.id}')">Löschen</button></td></tr>`).join("")}</table></div>`:'<p class="mut">Noch keine Mitarbeiter.</p>'}</div>`}
 async function addMa(){const name=$("#mn").value.trim();if(!name){err="Bitte einen Namen eingeben.";return render()}
  try{neu=await fn({aktion:"anlegen",name,email:$("#mm").value.trim(),telefon:$("#mt").value.trim()});neu.name=name;err=""}catch(e){err=msg(e);neu=null}await laden()}
@@ -415,10 +422,9 @@ function kalEvents(){const ev=[],adm=isSchule(me),aN=id=>(A.find(a=>a.id===id)||
   if(a.sp_datum)add("sp",{datum:a.sp_datum,von:t5(a.sp_zeit),t:(a.sp_zeit?t5(a.sp_zeit)+" ":"")+"SP "+a.name,d:(a.kennzeichen||"")+(a.sp_zeit?"":" · ganztägig")})});
  return ev.sort((x,y)=>(x.datum+x.von).localeCompare(y.datum+y.von))}
 function kalHeute(){calM=mon1();selTag=heute();render()}
-function kalView(){const ev=kalEvents(),day=ev.filter(e=>e.datum===selTag),act=Object.keys(KAT).filter(kOn);
+function kalView(){const ev=kalEvents(),day=ev.filter(e=>e.datum===selTag);
  return errp()+`<div class="card"><div class="row" style="margin-bottom:14px"><h2 style="margin:0;font-size:1.4rem">${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</h2><div class="mn"><button class="s" onclick="kalHeute()">Heute</button><button class="s" aria-label="Vorheriger Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()">‹</button><button class="s" aria-label="Nächster Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()">›</button></div></div>
- <div class="leg">${act.length?act.map(k=>`<span><i style="background:${kCol(k)}"></i>${esc(KAT[k].l)}</span>`).join(""):"<span>Es ist keine Termin-Art eingeschaltet.</span>"}<a href="#" onclick="event.preventDefault();tab='konto';err='';ok='';render()">Anzeige anpassen</a></div>
- ${cal(ev,true)}</div>
+ ${cal(ev,true)}<p class="kalfoot"><a href="#" onclick="event.preventDefault();tab='konto';err='';ok='';render()">Anzeige anpassen</a></p></div>
  <div class="card"><h2>${wd(selTag)}, ${dDE(selTag)}</h2>${day.length?day.map(e=>`<div class="ev" style="--c:${esc(e.c)}"><i></i><div class="et"><b>${esc(e.t)}</b><span class="mut">${esc(KAT[e.k].l)}${e.d?" · "+esc(e.d):""}</span></div></div>`).join(""):'<p class="mut" style="margin:0">An diesem Tag sind keine Termine.</p>'}</div>`}
 function kalPrefCard(){return `<div class="card"><h2>Kalenderansicht</h2><p class="mut" style="margin-top:0">Wähle, welche Termine in deinem Kalender angezeigt werden, und gib jeder Art eine Farbe.</p>
  ${Object.keys(KAT).map(k=>`<div class="kat"><label class="chk"><input type="checkbox" name="kat" value="${k}" ${kOn(k)?"checked":""}><span>${esc(KAT[k].l)}</span></label><input type="color" id="kc_${k}" value="${kCol(k)}" aria-label="Farbe für ${esc(KAT[k].l)}"></div>`).join("")}
@@ -431,6 +437,30 @@ async function kalSave(){const an={},farbe={};
  const {error}=await sb.auth.updateUser({data:{kalender:{an,farbe}}});
  if(error){kerr=msg(error);return render()}
  PREF={an,farbe};kok="Kalenderansicht gespeichert.";render()}
+
+/* ---- Zweigstellen-Accounts (nur Hauptaccount, unter Mein Konto) ---- */
+function zweigCard(){const l=P.filter(u=>u.rolle==="unter");
+ return `<div class="card"><h2>Zweigstellen-Accounts</h2>
+ <p class="mut" style="margin-top:0">Ein Zweigstellen-Account sieht den Kalender, die Fahrschüler und die Theoriekurse. Einstellungen wie Mitarbeiter, Fahrzeuge und Zweigstellen verwaltet nur der Hauptaccount. Benutzername und Passwort werden automatisch erstellt.</p>
+ <div class="grid"><div><label>Name der Zweigstelle</label><input id="zn" placeholder="z. B. Zweigstelle Cottbus"></div><div><label>E-Mail (optional)</label><input id="zm" type="email"></div><div><label>Telefon (optional)</label><input id="zt" type="tel"></div></div>
+ <button class="p" onclick="addZw()">Zweigstelle anlegen</button>
+ ${zerr?`<p class="err" role="alert">${esc(zerr)}</p>`:""}
+ ${neu&&neu.typ==="zweig"?`<div class="card" style="border:2px solid var(--gelb);margin:16px 0 0" role="status"><h3 style="margin-top:0">Zugangsdaten für ${esc(neu.name)}</h3><p style="margin:0">Benutzername: <b>${esc(neu.benutzername)}</b><br>Passwort: <b>${esc(neu.passwort)}</b></p><p class="mut" style="margin:8px 0 0">Das Passwort wird nur jetzt angezeigt. Bitte sicher weitergeben. Die Zweigstelle ändert es danach unter „Mein Konto“.</p></div>`:""}
+ <h3>Vorhandene Zweigstellen (${l.length})</h3>${l.length?`<div class="wrap"><table><tr><th>Name</th><th>Benutzername</th><th>Telefon</th><th></th></tr>${l.map(u=>`<tr><td>${esc(nm(u))}</td><td>${esc(u.benutzername||u.email||"")}</td><td>${esc(u.telefon||"")}</td><td><button class="s" onclick="pwZw('${u.id}')">Neues Passwort</button> <button class="s" onclick="delZw('${u.id}')">Löschen</button></td></tr>`).join("")}</table></div>`:'<p class="mut" style="margin:0">Noch keine Zweigstellen angelegt.</p>'}</div>`}
+async function addZw(){const name=$("#zn").value.trim();if(!name){zerr="Bitte einen Namen eingeben, zum Beispiel „Zweigstelle Cottbus“.";return render()}
+ try{neu=await fn({aktion:"anlegen",typ:"zweigstelle",name,email:$("#zm").value.trim(),telefon:$("#zt").value.trim()});neu.name=name;neu.typ="zweig";zerr=""}catch(e){zerr=msg(e);neu=null}await laden()}
+async function pwZw(id){if(!confirm("Neues Passwort erstellen? Das alte Passwort gilt dann nicht mehr."))return;
+ try{neu=await fn({aktion:"passwort",id});neu.name=nm(getP(id));neu.typ="zweig";zerr=""}catch(e){zerr=msg(e);neu=null}await laden()}
+async function delZw(id){if(!confirm("Zweigstellen-Account wirklich löschen?"))return;
+ try{await fn({aktion:"loeschen",id});zerr="";neu=null}catch(e){zerr=msg(e)}await laden()}
+
+/* ---- Als App installieren ---- */
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;const a=document.activeElement;if(me&&tab==="konto"&&(!a||a===document.body))render()});
+addEventListener("appinstalled",()=>{instEv=null;render()});
+const imApp=()=>(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+async function appInstall(){if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;render()}
+function appCard(){return `<div class="card"><h2>Als App installieren</h2>${imApp()?'<p class="mut" style="margin:0">Du nutzt das Fahrschulportal bereits als App.</p>':`<p class="mut" style="margin-top:0">Das Fahrschulportal lässt sich wie ein Programm auf dem Computer oder Handy installieren. Es bekommt ein eigenes Symbol und öffnet in einem eigenen Fenster. Die Daten bleiben sicher auf dem Server.</p>
+ ${instEv?'<button class="p" style="margin-top:0" onclick="appInstall()">App installieren</button>':'<p style="margin:0"><b>Computer (Chrome oder Edge):</b> Klicke rechts in der Adresszeile auf das Installieren-Symbol, oder im Browser-Menü auf „Seite als App installieren“.<br><b>iPhone (Safari):</b> Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.<br><b>Android (Chrome):</b> Menü, dann „App installieren“.</p>'}`}</div>`}
 
 /* ---- Daten sichern (Excel) ---- */
 function datenView(){return `<div class="card"><h2>Fahrschüler als Excel-Datei speichern</h2>
@@ -452,13 +482,13 @@ function csvKurse(){const rows=[["Fahrschüler","E-Mail","Klasse","Thema","Datum
 function kontoView(){const u=me;
  return `<div class="card"><h2>Mein Konto</h2>
  ${u.rolle==="schueler"?"":`<div class="grid"><div><label>Name des Accounts</label><input id="kv" value="${esc(u.vorname)}"></div></div>`}
- ${u.rolle==="mitarbeiter"?`<label>Benutzername (Login)</label><p style="margin:0">${esc(u.benutzername)}</p>`:`<label>E-Mail-Adresse (Login)</label><input id="ke" type="email" value="${esc(u.email)}">`}
+ ${u.benutzername?`<label>Benutzername (Login)</label><p style="margin:0">${esc(u.benutzername)}</p>`:`<label>E-Mail-Adresse (Login)</label><input id="ke" type="email" value="${esc(u.email)}">`}
  <h3>Passwort ändern</h3><p class="mut" style="margin:0;font-size:.88rem">Leer lassen, wenn das Passwort gleich bleiben soll.</p>
  <label>Neues Passwort (mindestens 6 Zeichen)</label><input id="kn" type="password" autocomplete="new-password">
  <label>Neues Passwort wiederholen</label><input id="kw" type="password" autocomplete="new-password">
  <h3>Zur Bestätigung</h3><label>Aktuelles Passwort</label><input id="ka" type="password" autocomplete="current-password">
  <button class="p" onclick="saveKonto()">Änderungen speichern</button>
- ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+(isTeam(u)?kalPrefCard():"")}
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?zweigCard():"")+(isTeam(u)?appCard():"")}
 async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("#kn").value,w=$("#kw").value;ok="";err="";
  if(!$("#ka").value){err="Bitte das aktuelle Passwort eingeben.";return render()}
  if(!e||!e.includes("@")){err="Bitte eine gültige E-Mail-Adresse eingeben.";return render()}
@@ -492,6 +522,7 @@ function render(){
  if($("#ct"))fillT();
  const nv=$("nav"),ab=nv&&nv.querySelector("button.on");if(ab&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=ab.offsetLeft-(nv.clientWidth-ab.offsetWidth)/2}
 render();
+try{if("serviceWorker"in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 </script>
 </body>
 </html>
