@@ -237,8 +237,9 @@ async function login(){let e=$("#le").value.trim();const p=$("#lp").value;err=""
 async function logout(){await sb.auth.signOut()}
 async function register(){const g=i=>$("#"+i).value.trim();
   if(!REG){err="Die Registrierung ist nur über den QR-Code der Fahrschule möglich.";return render()}
-  const d={vorname:g("rv"),nachname:g("rn"),geb:g("rg"),ort:g("ro"),hat:checked("hat"),will:[REG.k],code:REG.c},e=g("re"),pw=$("#rp").value;
+  const d={vorname:g("rv"),nachname:g("rn"),geb:g("rg"),ort:g("ro"),telefon:g("rt"),hat:checked("hat"),will:[REG.k],code:REG.c},e=g("re"),pw=$("#rp").value;
   if(!e||!d.vorname||!d.nachname||!d.geb||!d.ort||pw.length<6){err="Bitte alle Felder ausfüllen. Das Passwort braucht mindestens 6 Zeichen.";return render()}
+  if(d.telefon.replace(/\D/g,"").length<6){err="Bitte eine gültige Telefonnummer angeben.";return render()}
   if(!$("#rd").checked){err="Bitte stimme der Speicherung deiner Daten zu.";return render()}
   const {data,error}=await sb.auth.signUp({email:e,password:pw,options:{data:d,emailRedirectTo:mailUrl()}});
   if(error){err=msg(error);return render()}
@@ -251,7 +252,7 @@ function go(r){regMode=r;err="";ok="";render()}
 function authView(reg){return `<div class="card" style="max-width:520px;margin:20px auto"><h1 class="authh">Willkommen im Fahrschulportal</h1><p class="mut" style="margin:0 0 16px">${REG?`Melde dich an oder registriere dich für die Klasse <b>${esc(REG.k)}</b>.`:"Melde dich an. Die Registrierung als Fahrschüler ist nur über den QR-Code der Fahrschule möglich."}</p>
  <nav><button class="${reg===1?"":"on"}" onclick="go(0)">Anmelden</button>${REG?`<button class="${reg===1?"on":""}" onclick="go(1)">Registrieren</button>`:""}</nav>
  ${reg===2?forgotHtml():reg&&REG?`<div class="grid"><div><label>Vorname</label><input id="rv"></div><div><label>Nachname</label><input id="rn"></div></div>
- <label>E-Mail-Adresse</label><input id="re" type="email"><div class="grid"><div><label>Geburtsdatum</label><input id="rg" type="date"></div><div><label>Wohnort (nur die Stadt)</label><input id="ro" autocomplete="address-level2"></div></div><label>Führerscheinklasse</label><p style="margin:0"><b>${esc(REG.k)}</b></p>
+ <label>E-Mail-Adresse</label><input id="re" type="email"><div class="grid"><div><label>Geburtsdatum</label><input id="rg" type="date"></div><div><label>Wohnort (nur die Stadt)</label><input id="ro" autocomplete="address-level2"></div></div><label>Telefonnummer (für Terminerinnerungen und Rückfragen)</label><input id="rt" type="tel" autocomplete="tel"><label>Führerscheinklasse</label><p style="margin:0"><b>${esc(REG.k)}</b></p>
  <label>Passwort (mindestens 6 Zeichen)</label><input id="rp" type="password" autocomplete="new-password">
  <h3>Führerscheinklassen, die du schon hast</h3><div class="grid">${chips("hat")}</div>
  <label class="chk" style="margin-top:14px"><input type="checkbox" id="rd">Ich bin einverstanden, dass das Verkehrsinstitut Starick meine Daten zur Durchführung der Fahrausbildung speichert.</label>
@@ -287,7 +288,7 @@ function studentList(){const l=P.filter(u=>u.rolle==="schueler");
 function studentDetail(u){
  const mine=K.filter(c=>T.some(x=>x.kurs_id===c.id&&x.user_id===u.id)).sort(byDate);
  return `<div class="card"><div class="row"><h2>${esc(u.vorname)} ${esc(u.nachname)}</h2><button class="s" onclick="selS=null;render()">Zurück zur Liste</button></div>
- <div class="grid"><div><label>E-Mail</label>${esc(u.email)}</div><div><label>Geburtsdatum</label>${dDE(u.geb)}</div><div><label>Wohnort</label>${esc(u.ort||"–")}</div>
+ <div class="grid"><div><label>E-Mail</label>${esc(u.email)}</div><div><label>Geburtsdatum</label>${dDE(u.geb)}</div><div><label>Wohnort</label>${esc(u.ort||"–")}</div><div><label>Telefon</label>${u.telefon?`<a href="tel:${esc(u.telefon)}">${esc(u.telefon)}</a>`:"–"}</div>
  <div><label>Hat bereits</label>${esc(u.hat.join(", ")||"keine")}</div><div><label>Will machen</label>${esc(u.will.join(", "))}</div></div></div>
  <div class="card"><h2>Fahrlehrer</h2><div class="row" style="justify-content:flex-start"><select id="zl" style="max-width:280px"><option value="">– keiner –</option>${P.filter(x=>x.rolle==="mitarbeiter").map(x=>`<option value="${x.id}" ${u.lehrer_id===x.id?"selected":""}>${esc(nm(x))}</option>`).join("")}</select><button class="s" onclick="zuordL('${u.id}')">Zuordnen</button></div>${errp()}</div>
  <div class="card"><h2>Theoriethemen</h2>${themenListe(u)}</div>
@@ -392,7 +393,7 @@ const wd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short"}
 function fsTeacher(lid,adm){const my=S.filter(x=>x.lehrer_id===lid),day=my.filter(x=>x.datum===selTag);
  const ev=my.map(x=>({datum:x.datum,t:t5(x.von)+" "+(x.schueler_id?(x.schueler_name||"belegt"):"frei"),c:x.schueler_id?kCol("fs_belegt"):kCol("fs_frei")}));
  return errp()+`<div class="card"><div class="row"><h2>Kalender</h2>${navM()}</div><p class="mut" style="margin:0 0 8px">Auf einen Tag klicken, um Zeiten anzusehen${adm?"":" oder einzutragen"}.</p>${cal(ev,true)}</div>
- <div class="card"><h2>${wd(selTag)}, ${dDE(selTag)}</h2>${day.length?day.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${t5(x.von)}–${t5(x.bis)} Uhr</b>${x.klasse?` <span class="tag">Klasse ${esc(x.klasse)}</span>`:""} ${x.schueler_id?`<span class="tag rot">belegt: ${esc(x.schueler_name||"Fahrschüler")}</span>`:'<span class="tag ok">frei</span>'}</span><button class="s" onclick="delSlot('${x.id}')">Löschen</button></div>`).join(""):'<p class="mut">An diesem Tag ist nichts eingetragen.</p>'}
+ <div class="card"><h2>${wd(selTag)}, ${dDE(selTag)}</h2>${day.length?day.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${t5(x.von)}–${t5(x.bis)} Uhr</b>${x.klasse?` <span class="tag">Klasse ${esc(x.klasse)}</span>`:""} ${x.schueler_id?`<span class="tag rot">belegt: ${esc(x.schueler_name||"Fahrschüler")}</span>${x.schueler_telefon?` <a href="tel:${esc(x.schueler_telefon)}">${esc(x.schueler_telefon)}</a>`:""}`:'<span class="tag ok">frei</span>'}</span><button class="s" onclick="delSlot('${x.id}')">Löschen</button></div>`).join(""):'<p class="mut">An diesem Tag ist nichts eingetragen.</p>'}
  ${adm?"":`<h3>Freie Zeit eintragen</h3><div class="grid"><div><label>Von</label><input id="sv" type="time"></div><div><label>Bis</label><input id="sbis" type="time"></div><div><label>Führerscheinklasse</label><select id="sk"><option value="">Alle Klassen</option>${KLASSEN.map(k=>`<option>${k}</option>`).join("")}</select></div><div><label>Wochen (1 = nur dieser Tag)</label><input id="sw" type="number" min="1" max="26" value="1"></div></div><button class="p" onclick="addSlot()">Eintragen</button>`}</div>`}
 async function addSlot(){const von=$("#sv").value,bis=$("#sbis").value,n=Math.min(26,Math.max(1,parseInt($("#sw").value,10)||1));
  if(!von||!bis){err="Bitte Von und Bis angeben.";return render()}
@@ -421,14 +422,16 @@ function ics(id){const x=S.find(q=>q.id===id),stamp=new Date().toISOString().rep
  "SUMMARY:"+icsT(slotTitel(x)),"DESCRIPTION:Fahrlehrer: "+icsT(x.lehrer_name)+"\\nVerkehrsinstitut Starick","STATUS:CONFIRMED","TRANSP:OPAQUE",
  "BEGIN:VALARM","TRIGGER:-PT1H","ACTION:DISPLAY","DESCRIPTION:Fahrstunde","END:VALARM","END:VEVENT","END:VCALENDAR"];
  dl("Fahrstunde_"+x.datum+".ics",L.join("\r\n")+"\r\n","text/calendar;charset=utf-8")}
-function fsStudent(){const t=heute(),mine=S.filter(x=>x.schueler_id===me.id&&x.datum>=t),free=S.filter(x=>!x.schueler_id&&x.datum>=t);
+const FRIST_H=24; // Fahrstunden: innerhalb dieser Stunden vor Beginn kein Buchen/Absagen mehr (muss zu SQL Teil 11 passen)
+const zuSpaet=x=>new Date(x.datum+"T"+x.von.slice(0,5)).getTime()-Date.now()<FRIST_H*36e5;
+function fsStudent(){const t=heute(),mine=S.filter(x=>x.schueler_id===me.id&&x.datum>=t),free=S.filter(x=>!x.schueler_id&&x.datum>=t&&!zuSpaet(x));
  const kl=x=>x.klasse?` · Klasse ${esc(x.klasse)}`:"";
- return `<div class="card"><div class="row"><h2>Meine Fahrstunden</h2><button class="s" onclick="laden()">Aktualisieren</button></div>${mine.length?mine.map(x=>`<div style="padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_belegt")}"><div class="row"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}${kl(x)}</span>${x.datum>t?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich</small>'}</div>
+ return `<div class="card"><div class="row"><h2>Meine Fahrstunden</h2><button class="s" onclick="laden()">Aktualisieren</button></div>${mine.length?mine.map(x=>`<div style="padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_belegt")}"><div class="row"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}${kl(x)}</span>${!zuSpaet(x)?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich (weniger als 24 Std.). Bitte ruf in der Fahrschule an.</small>'}</div>
  <div style="margin-top:6px"><button class="s" onclick="window.open(gcal('${x.id}'),'_blank','noopener')">Google Kalender</button> <button class="s" onclick="ics('${x.id}')">Apple / Outlook (.ics)</button></div></div>`).join(""):'<p class="mut">Du hast noch keine Fahrstunde eingetragen.</p>'}</div>
- <div class="card"><h2>Freie Fahrstunden</h2>${!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>':`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>`+(free.length?free.map(x=>`<div class="row" style="padding:6px 0 6px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_frei")}"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):`<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen (Klasse ${esc(me.will.join(", "))}).</p>`)}</div>`}
+ <div class="card"><h2>Freie Fahrstunden</h2>${!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>':`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>`+(free.length?free.map(x=>`<div class="row" style="padding:6px 0 6px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_frei")}"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):`<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen (Klasse ${esc(me.will.join(", "))}). Termine in den nächsten 24 Stunden können nicht mehr gebucht werden.</p>`)}</div>`}
 async function zuordL(id){await aktion(sb.rpc("lehrer_zuordnen",{p_schueler:id,p_lehrer:$("#zl").value||null}))}
 async function slotBu(id){await aktion(sb.rpc("slot_buchen",{p_id:id}))}
-async function slotAb(id){if(confirm("Fahrstunde wirklich absagen?"))await aktion(sb.rpc("slot_stornieren",{p_id:id}))}
+async function slotAb(id){if(confirm("Fahrstunde wirklich absagen? Danach kann sie bis 24 Stunden vor Beginn neu gebucht werden."))await aktion(sb.rpc("slot_stornieren",{p_id:id}))}
 
 /* ---- Kalender (Startseite für Fahrschule und Fahrlehrer) ---- */
 const KAT={
@@ -446,8 +449,8 @@ const kCol=k=>{const c=PREF.farbe&&PREF.farbe[k];return /^#[0-9a-f]{6}$/i.test(c
 function kalEvents(){const ev=[],adm=isSchule(me),aN=id=>(A.find(a=>a.id===id)||{}).name||"Fahrzeug",vn=x=>String(x||"").split(" ")[0];
  const add=(k,o)=>{if(kOn(k))ev.push({...o,k,c:kCol(k)})};
  S.forEach(x=>{const z=t5(x.von)+"–"+t5(x.bis),kl=x.klasse?" · Klasse "+x.klasse:"";
-  if(x.schueler_id)add("fs_belegt",{datum:x.datum,von:t5(x.von),t:t5(x.von)+" "+(x.schueler_name||"belegt"),d:z+kl+(adm?" · Fahrlehrer "+x.lehrer_name:"")});
-  else add("fs_frei",{datum:x.datum,von:t5(x.von),t:t5(x.von)+" frei"+(adm?" · "+vn(x.lehrer_name):""),d:z+kl+(adm?" · Fahrlehrer "+x.lehrer_name:"")})});
+  if(x.schueler_id)add("fs_belegt",{datum:x.datum,von:t5(x.von),t:t5(x.von)+" "+(x.schueler_name||"belegt"),d:z+kl+(x.schueler_telefon?" · Tel. "+x.schueler_telefon:"")+(adm?" · Fahrlehrer "+x.lehrer_name:"")});
+  else add("fs_frei",{datum:x.datum,von:t5(x.von),t:t5(x.von)+" frei"+(adm?" · "+vn(x.lehrer_name):""),d:z+kl+(x.schueler_telefon?" · Tel. "+x.schueler_telefon:"")+(adm?" · Fahrlehrer "+x.lehrer_name:"")})});
  V.forEach(v=>add("ver",{datum:v.datum,von:t5(v.zeit),t:(v.zeit?t5(v.zeit)+" ":"")+v.titel,d:v.ort||""}));
  K.forEach(c=>add("kurs",{datum:c.datum,von:hh(c),t:hh(c)+" "+c.klasse+" "+c.thema,d:c.art==="online"?"Online":"Vor Ort – "+(c.ort||"")}));
  B.forEach(b=>{const me_=b.user_id===me.id;add(me_?"fzb_me":"fzb_other",{datum:b.datum,von:t5(b.von),t:t5(b.von)+" "+aN(b.auto_id)+(me_?"":" · "+vn(b.wer)),d:t5(b.von)+"–"+t5(b.bis)+" · "+b.wer+(b.zweck?" · "+b.zweck:"")})});
@@ -511,8 +514,8 @@ function dl(name,text,type){const a=document.createElement("a");a.href=URL.creat
 const cell=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
 const csv=rows=>"\ufeff"+rows.map(r=>r.map(cell).join(";")).join("\r\n");
 const heute=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"});
-function csvSchueler(){const rows=[["Vorname","Nachname","E-Mail","Geburtsdatum","Wohnort","Hat Klassen","Will Klassen","Themen abgeschlossen","Themen gesamt"]];
- P.filter(u=>u.rolle==="schueler").forEach(u=>{const p=progress(u);rows.push([u.vorname,u.nachname,u.email,dDE(u.geb),u.ort||"",u.hat.join(", "),u.will.join(", "),p.d,p.n])});
+function csvSchueler(){const rows=[["Vorname","Nachname","E-Mail","Geburtsdatum","Wohnort","Telefon","Hat Klassen","Will Klassen","Themen abgeschlossen","Themen gesamt"]];
+ P.filter(u=>u.rolle==="schueler").forEach(u=>{const p=progress(u);rows.push([u.vorname,u.nachname,u.email,dDE(u.geb),u.ort||"",u.telefon||"",u.hat.join(", "),u.will.join(", "),p.d,p.n])});
  dl(`Fahrschueler_${heute()}.csv`,csv(rows),"text/csv;charset=utf-8")}
 function csvKurse(){const rows=[["Fahrschüler","E-Mail","Klasse","Thema","Datum","Uhrzeit","Art","Ort","Anwesend"]];
  T.forEach(x=>{const u=getP(x.user_id),c=K.find(k=>k.id===x.kurs_id);if(u&&c)rows.push([u.vorname+" "+u.nachname,u.email,c.klasse,c.thema,dDE(c.datum),hh(c),c.art==="online"?"Online":"Vor Ort",c.ort,x.anwesend?"ja":"nein"])});
@@ -521,7 +524,7 @@ function csvKurse(){const rows=[["Fahrschüler","E-Mail","Klasse","Thema","Datum
 /* ---- Mein Konto ---- */
 function kontoView(){const u=me;
  return `<div class="card"><h2>Mein Konto</h2>
- ${u.rolle==="schueler"?"":`<div class="grid"><div><label>Name des Accounts</label><input id="kv" value="${esc(u.vorname)}"></div></div>`}
+ ${u.rolle==="schueler"?`<div class="grid"><div><label>Telefonnummer</label><input id="kt" type="tel" value="${esc(u.telefon||"")}"></div></div>`:`<div class="grid"><div><label>Name des Accounts</label><input id="kv" value="${esc(u.vorname)}"></div></div>`}
  ${u.benutzername?`<label>Benutzername (Login)</label><p style="margin:0">${esc(u.benutzername)}</p>`:`<label>E-Mail-Adresse (Login)</label><input id="ke" type="email" value="${esc(u.email)}">`}
  <h3>Passwort ändern</h3><p class="mut" style="margin:0;font-size:.88rem">Leer lassen, wenn das Passwort gleich bleiben soll.</p>
  <label>Neues Passwort (mindestens 6 Zeichen)</label><input id="kn" type="password" autocomplete="new-password">
@@ -539,6 +542,7 @@ async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("
  const upd={};if(n)upd.password=n;const neueMail=e.toLowerCase()!==me.email.toLowerCase();if(neueMail)upd.email=e;
  if(Object.keys(upd).length){const r=await sb.auth.updateUser(upd,{emailRedirectTo:mailUrl()});if(r.error){err=msg(r.error);return render()}}
  if($("#kv")){const v=$("#kv").value.trim();if(v&&v!==me.vorname){const r=await sb.from("profiles").update({vorname:v}).eq("id",me.id);if(r.error){err=msg(r.error);return render()}}}
+ if($("#kt")){const t=$("#kt").value.trim();if(t!==(me.telefon||"")){if(t.replace(/\D/g,"").length<6){err="Bitte eine gültige Telefonnummer angeben.";return render()}const r=await sb.from("profiles").update({telefon:t}).eq("id",me.id);if(r.error){err=msg(r.error);return render()}}}
  ok=neueMail?"Gespeichert. Bitte bestätige die neue E-Mail-Adresse über den Link in der E-Mail (je nach Einstellung auch über die alte Adresse). Bis dahin gilt noch die alte Adresse.":"Gespeichert.";
  await laden()}
 
