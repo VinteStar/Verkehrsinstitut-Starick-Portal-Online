@@ -161,6 +161,13 @@ img.av{object-fit:cover}
  .cback{display:inline-block}
  .mb{max-width:86%}
 }
+.plus{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:1.6rem;line-height:1;color:var(--blau);background:var(--soft);cursor:pointer;margin:0}
+.plus:hover{filter:brightness(.96)}
+.mb.del{cursor:pointer}.mb.sel{outline:2px solid var(--blau)}
+.mact{display:block;margin-top:6px;text-align:right}
+.dat{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:color-mix(in srgb,var(--tx) 7%,transparent);border:0;border-radius:8px;padding:8px 10px;margin:0 0 4px;color:inherit;cursor:pointer;font:inherit}
+.dat .dn{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.dat small{color:var(--mut)}
 #druck .anw{text-align:left}
 #druck .anw table{width:100%;border-collapse:collapse;margin-top:14px}
 #druck .anw th,#druck .anw td{border:1px solid #000;padding:9px 8px;text-align:left;font-size:14px}
@@ -217,6 +224,7 @@ function msg(e){const m=(e&&e.message)||String(e);
   if(/already registered|already been registered/i.test(m))return"Diese E-Mail-Adresse ist schon registriert.";
   if(/different from the old/i.test(m))return"Das neue Passwort muss sich vom alten unterscheiden.";
   if(/rate limit|too many/i.test(m))return"Zu viele Versuche. Bitte warte einen Moment und versuche es dann noch einmal.";
+  if(/Database error creating new user/i.test(m))return"Der Account konnte nicht angelegt werden (Datenbankfehler). Wurde SQL-Teil 16 ausgeführt und die Edge Function „mitarbeiter“ erneuert?";
   if(/Database error saving new user/i.test(m))return"Dieser Anmelde-QR-Code ist ungültig oder nicht mehr aktuell. Bitte scanne den aktuellen QR-Code der Fahrschule.";
   if(/row-level security|permission denied/i.test(m))return"Dazu hast du keine Berechtigung.";
   return m}
@@ -480,6 +488,7 @@ function fsStudent(){const t=heute(),mine=S.filter(x=>x.schueler_id===me.id&&x.d
  <div class="card"><h2>Freie Fahrstunden</h2>${!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>':`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>`+(free.length?free.map(x=>`<div class="row" style="padding:6px 0 6px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_frei")}"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):`<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen (Klasse ${esc(me.will.join(", "))}). Termine in den nächsten 24 Stunden können nicht mehr gebucht werden.</p>`)}</div>`}
 async function delSchueler(id){const u=getP(id);if(!u)return;
   if(!confirm(`${u.vorname} ${u.nachname} wirklich endgültig löschen?\n\nKonto, Daten und Fahrstunden-Buchungen werden entfernt. Das kann nicht rückgängig gemacht werden.`))return;
+  try{const f=await sb.rpc("schueler_dateien",{p_id:id});if(f.data&&f.data.length)await sb.storage.from("chat-dateien").remove(f.data)}catch(e){}
   const {error}=await sb.rpc("schueler_loeschen",{p_id:id});err=error?msg(error):"";if(!error){selS=null;hinweis="Fahrschüler wurde gelöscht."}await laden()}
 async function zuordL(id){await aktion(sb.rpc("lehrer_zuordnen",{p_schueler:id,p_lehrer:$("#zl").value||null}))}
 async function slotBu(id){await aktion(sb.rpc("slot_buchen",{p_id:id}))}
@@ -661,13 +670,10 @@ function bildKlein(file){return new Promise((res,rej)=>{const img=new Image(),u=
 async function profilBild(inp){const f=inp.files&&inp.files[0];if(!f)return;pmsg="";
  try{const d=await bildKlein(f);const {error}=await sb.from("profilbilder").upsert({user_id:me.id,bild:d});if(error)throw error;await ladeChat(true);pmsg="Foto gespeichert."}catch(e){pmsg=msg(e)}render()}
 async function profilBildWeg(){const {error}=await sb.from("profilbilder").delete().eq("user_id",me.id);pmsg=error?msg(error):"Foto entfernt.";if(!error)await ladeChat(true);render()}
-async function profilSave(){const v=$("#pinfo").value.trim().slice(0,150);const {error}=await sb.from("profiles").update({info:v||null}).eq("id",me.id);
- pmsg=error?msg(error):"Beschreibung gespeichert.";if(!error)me.info=v||null;render()}
-function profilCard(){const c=kontakt(me.id)||{name:nm(me)};
- return `<div class="card"><h2>Profil</h2><p class="mut" style="margin-top:0">Foto und Beschreibung sehen die Personen, mit denen du im Chat schreibst.</p>
+function profilCard(){const c=kontakt(me.id)||{name:nm(me)},rolle=me.rolle==="schueler"?"Fahrschüler":me.rolle==="mitarbeiter"?"Fahrlehrer":"Fahrschule";
+ return `<div class="card"><h2>Profil</h2><p class="mut" style="margin-top:0">Dein Foto sehen die Personen, mit denen du im Chat schreibst. Darunter steht automatisch „${rolle}“.</p>
  <div class="prof">${avatar(c,"big")}<div><label class="fbtn">Foto wählen<input type="file" accept="image/*" hidden onchange="profilBild(this)"></label>${c.bild?` <button class="s" onclick="profilBildWeg()">Foto entfernen</button>`:""}</div></div>
- <label for="pinfo">Beschreibung (maximal 150 Zeichen)</label><input id="pinfo" maxlength="150" value="${esc(me.info||"")}" placeholder="z. B. Fahrlehrer für Klasse B und A">
- <button class="p" onclick="profilSave()">Beschreibung speichern</button>${pmsg?`<p role="status" style="color:var(--ok)">${esc(pmsg)}</p>`:""}</div>`}
+ ${pmsg?`<p role="status" style="color:var(--ok)">${esc(pmsg)}</p>`:""}</div>`}
 
 /* ---- Benachrichtigungen (Push) ---- */
 const VAPID_PUBLIC="BAhkgW_mNLJK8ClgQQ75pZ-a6a9whneOOPjMQMlQ_Tdw_YPsu3lqsJ6vUnQBjS9jVdLL7shmOWhxDYMhJuRADvs";
@@ -699,6 +705,7 @@ function pushCard(){const t={an:"Eingeschaltet auf diesem Gerät.",aus:"Ausgesch
  ${PUSHST==="aus"?'<button class="p" style="margin-top:0" onclick="pushAn()">Einschalten</button>':PUSHST==="an"?'<button class="s" onclick="pushAus()">Ausschalten</button>':""}${pushMsg?`<p role="status" style="color:var(--ok)">${esc(pushMsg)}</p>`:""}</div>`}
 
 /* ---- Chat ---- */
+let msgSel=null,upl=false;
 let KONT=[],NACHR=[],GEL={},chatKey=null,chatErr="",chatOK=false,chatQ="",CH=null,chatTimer=null;
 const kontakt=id=>KONT.find(x=>x.id===id);
 const dKey=(a,b)=>"d:"+(a<b?a+":"+b:b+":"+a);
@@ -713,11 +720,11 @@ async function ladeChat(mitKontakte){
  if(r[2])KONT=r[2].data||[];
  chatOK=true;chatLive()}
 function chatLive(){if(CH||!me)return;
- try{if(sb.channel)CH=sb.channel("nachr-"+me.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"nachrichten"},p=>chatNeu(p.new)).subscribe()}catch(e){}
+ try{if(sb.channel)CH=sb.channel("nachr-"+me.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"nachrichten"},p=>chatNeu(p.new)).on("postgres_changes",{event:"DELETE",schema:"public",table:"nachrichten"},p=>{const id=p.old&&p.old.id;if(id&&NACHR.some(x=>x.id===id)){NACHR=NACHR.filter(x=>x.id!==id);chatUpdate()}}).subscribe()}catch(e){}
  if(!chatTimer)chatTimer=setInterval(async()=>{if(me&&chatOK&&document.visibilityState==="visible"){await ladeChat(false);chatUpdate()}},30000)}
 function chatNeu(m){if(!m||NACHR.some(x=>x.id===m.id))return;NACHR.push(m);
  if(tab==="chat"&&m.chat===chatKey&&m.absender_id!==me.id)chatGelesen(m.chat);chatUpdate()}
-function chatListe(){const c=[{key:"e:"+me.id,name:"Erinnerungen",sub:"Automatische Hinweise",bot:true}],sch={name:"Fahrschule",sub:"Verkehrsinstitut Starick"};
+function chatListe(){const c=[{key:"e:"+me.id,name:"Erinnerungen",sub:"Automatische Hinweise",bot:true}],sch={name:"Fahrschule",sub:"Fahrschule"};
  if(me.rolle==="schueler"){c.push({...sch,key:"s:"+me.id,schule:true});const l=kontakt(me.lehrer_id);if(l)c.push({key:dKey(me.id,l.id),name:l.name,bild:l.bild,info:l.info,sub:"Fahrlehrer"})}
  else if(me.rolle==="mitarbeiter"){c.push({...sch,key:"s:"+me.id,schule:true});KONT.filter(x=>x.rolle==="schueler").forEach(x=>c.push({key:dKey(me.id,x.id),name:x.name,bild:x.bild,info:x.info,sub:"Fahrschüler"}))}
  else{KONT.filter(x=>x.rolle==="schueler"||x.rolle==="mitarbeiter").forEach(x=>c.push({key:"s:"+x.id,name:x.name,bild:x.bild,info:x.info,sub:x.rolle==="schueler"?"Fahrschüler":"Fahrlehrer"}));
@@ -730,19 +737,45 @@ function chatListHtml(){const lm={};NACHR.forEach(m=>lm[m.chat]=m);const un=unre
  let l=chatListe();if(q)l=l.filter(c=>c.name.toLowerCase().includes(q));else if(isSchule(me))l=l.filter(c=>c.bot||lm[c.key]);
  l.sort((a,b)=>((lm[b.key]||{}).created_at||"").localeCompare((lm[a.key]||{}).created_at||"")||a.name.localeCompare(b.name,"de"));
  return l.map(c=>{const m=lm[c.key],n=un[c.key];
-  return `<button class="ci ${c.key===chatKey?"on":""}" onclick="chatWahl('${esc(c.key)}')">${c.bot?'<span class="av">🔔</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${m?esc((m.absender_id===me.id?"Du: ":"")+m.text.split("\n")[0].slice(0,70)):esc(c.sub||"")}</span></span><span class="ct">${m?`<time>${zeitK(m.created_at)}</time>`:""}${n?`<i class="nb">${n}</i>`:""}</span></button>`}).join("")
+  return `<button class="ci ${c.key===chatKey?"on":""}" onclick="chatWahl('${esc(c.key)}')">${c.bot?'<span class="av">🔔</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${m?esc((m.absender_id===me.id?"Du: ":"")+(m.datei_name&&!m.text?"📎 "+m.datei_name:m.text.split("\n")[0].slice(0,70))):esc(c.sub||"")}</span></span><span class="ct">${m?`<time>${zeitK(m.created_at)}</time>`:""}${n?`<i class="nb">${n}</i>`:""}</span></button>`}).join("")
   ||`<p class="mut" style="padding:16px">${isSchule(me)&&!q?"Noch keine Chats. Suche oben nach einem Namen, um einen Chat zu starten.":"Keine Treffer."}</p>`}
+const dGr=n=>n>=1048576?(n/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(n/1024))+" KB";
+const msgKann=m=>m.absender_id===me.id||(chatKey&&chatKey[0]==="e")||(me.rolle==="haupt"&&chatKey&&(chatKey[0]==="s"||chatKey[0]==="k"));
 function msgsHtml(){let last="";const dk=chatKey&&chatKey[0]!=="d"&&chatKey[0]!=="e";
  return NACHR.filter(m=>m.chat===chatKey).map(m=>{const d=new Date(m.created_at),tag=d.toLocaleDateString("sv-SE"),mine=m.absender_id===me.id;let sep="";
   if(tag!==last){last=tag;const h=new Date().toLocaleDateString("sv-SE"),g=new Date(Date.now()-864e5).toLocaleDateString("sv-SE");sep=`<div class="msep"><span>${tag===h?"Heute":tag===g?"Gestern":dDE(tag)}</span></div>`}
-  const k=kontakt(m.absender_id),who=!mine&&dk?`<b>${esc(k?k.name:"Fahrschule")}</b>`:"";
-  return sep+`<div class="mrow ${mine?"me":""}"><div class="mb">${who}${esc(m.text)}<time>${d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</time></div></div>`}).join("")
+  const k=kontakt(m.absender_id),who=!mine&&dk&&m.absender_id?`<b>${esc(k?k.name:"Fahrschule")}</b>`:"",kann=msgKann(m),sel=msgSel===m.id;
+  const datei=m.datei_pfad?`<button class="dat" onclick="event.stopPropagation();dateiOeffnen('${esc(m.id)}')"><span>📎</span><span class="dn">${esc(m.datei_name||"Dokument")}<small>${m.datei_groesse?dGr(m.datei_groesse):""}</small></span></button>`:"";
+  return sep+`<div class="mrow ${mine?"me":""}"><div class="mb ${kann?"del":""} ${sel?"sel":""}" ${kann?`onclick="msgWahl('${esc(m.id)}')"`:""}>${who}${datei}${esc(m.text)}<time>${d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</time>${sel?`<span class="mact"><button class="s" onclick="event.stopPropagation();msgDel('${esc(m.id)}')">Löschen</button></span>`:""}</div></div>`}).join("")
   ||`<p class="mut" style="text-align:center;margin-top:30px">${chatKey&&chatKey[0]==="e"?"Noch keine Erinnerungen. Hier erscheinen automatisch Hinweise zu Fahrstunden und Terminen.":"Noch keine Nachrichten. Schreib die erste."}</p>`}
+function msgWahl(id){msgSel=msgSel===id?null:id;chatUpdate()}
+async function msgDel(id){const m=NACHR.find(x=>x.id===id);if(!m)return;if(!confirm("Diese Nachricht für alle löschen?"))return;
+ const {data,error}=await sb.from("nachrichten").delete().eq("id",id).select("id");
+ if(error||!data||!data.length){alert("Die Nachricht konnte nicht gelöscht werden."+(error?" "+msg(error):""));return}
+ if(m.datei_pfad){try{await sb.storage.from("chat-dateien").remove([m.datei_pfad])}catch(e){}}
+ NACHR=NACHR.filter(x=>x.id!==id);msgSel=null;chatUpdate()}
+async function dateiOeffnen(id){const m=NACHR.find(x=>x.id===id);if(!m||!m.datei_pfad)return;
+ const {data,error}=await sb.storage.from("chat-dateien").createSignedUrl(m.datei_pfad,300);
+ if(error||!data){alert("Das Dokument konnte nicht geöffnet werden.");return}
+ const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
+const DATEI_ENDUNGEN=["pdf","jpg","jpeg","png","webp","doc","docx","xls","xlsx","txt"];
+async function chatDatei(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f||!chatKey||upl)return;
+ const ext=(f.name.split(".").pop()||"").toLowerCase();
+ if(!DATEI_ENDUNGEN.includes(ext)){alert("Erlaubt sind PDF, Bilder (JPG, PNG), Word, Excel und Textdateien.");return}
+ if(f.size>10*1048576){alert("Die Datei ist größer als 10 MB.");return}
+ upl=true;const t=$("#cin"),text=t?t.value.trim():"";const b=$("#cplus");if(b)b.disabled=true;
+ const safe=f.name.replace(/[^A-Za-z0-9._-]+/g,"_").slice(-80),pfad=chatKey.replace(/:/g,"_")+"/"+crypto.randomUUID()+"-"+safe;
+ try{const up=await sb.storage.from("chat-dateien").upload(pfad,f,{contentType:f.type||"application/octet-stream"});if(up.error)throw up.error;
+  const {data,error}=await sb.from("nachrichten").insert({chat:chatKey,absender_id:me.id,text,datei_pfad:pfad,datei_name:f.name,datei_typ:f.type||null,datei_groesse:f.size}).select().single();
+  if(error){await sb.storage.from("chat-dateien").remove([pfad]);throw error}
+  if(t)t.value="";chatNeu(data);const el=$("#cmsgs");if(el)el.scrollTop=el.scrollHeight;chatGelesen(chatKey)}
+ catch(e){alert("Das Dokument konnte nicht gesendet werden: "+msg(e))}
+ upl=false;if(b)b.disabled=false}
 function chatMainHtml(){const c=chatListe().find(x=>x.key===chatKey);
  if(!c)return '<div class="cempty"><div><div style="font-size:2.4rem">💬</div><p>Wähle links einen Chat aus.</p></div></div>';
- return `<div class="chd"><button class="s cback" onclick="chatZurueck()" aria-label="Zurück zur Chatliste">‹</button>${c.bot?'<span class="av">🔔</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${esc(c.info||c.sub||"")}</span></span></div>
+ return `<div class="chd"><button class="s cback" onclick="chatZurueck()" aria-label="Zurück zur Chatliste">‹</button>${c.bot?'<span class="av">🔔</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${esc(c.sub||"")}</span></span></div>
  <div class="cmsgs" id="cmsgs">${msgsHtml()}</div>
- ${chatKey[0]==="e"?'<div class="cinp" style="justify-content:center"><small class="mut">Diese Nachrichten werden automatisch gesendet.</small></div>':`<div class="cinp"><textarea id="cin" rows="1" maxlength="2000" placeholder="Nachricht schreiben" aria-label="Nachricht" onkeydown="cinKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea><button class="send" onclick="chatSend()" aria-label="Senden"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 20.5v-6.4l9-2.1-9-2.1V3.5L22 12 3 20.5z"/></svg></button></div>`}`}
+ ${chatKey[0]==="e"?'<div class="cinp" style="justify-content:center"><small class="mut">Diese Nachrichten werden automatisch gesendet.</small></div>':`<div class="cinp">${me.rolle!=="schueler"?`<label class="plus" id="cplus" title="Dokument hinzufügen" aria-label="Dokument hinzufügen">＋<input type="file" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt,image/*" onchange="chatDatei(this)"></label>`:""}<textarea id="cin" rows="1" maxlength="2000" placeholder="Nachricht schreiben" aria-label="Nachricht" onkeydown="cinKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea><button class="send" onclick="chatSend()" aria-label="Senden"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 20.5v-6.4l9-2.1-9-2.1V3.5L22 12 3 20.5z"/></svg></button></div>`}`}
 function chatView(){
  if(chatErr)return `<div class="card"><h2>Chat</h2><p class="err" role="alert">Der Chat ist noch nicht eingerichtet oder nicht erreichbar (${esc(chatErr)}). Wurde SQL-Teil 13 ausgeführt?</p></div>`;
  return `<div class="chat ${chatKey?"open":""}"><aside class="cl"><div class="cls"><input id="cq" type="search" placeholder="Suchen oder neuen Chat starten" aria-label="Chats durchsuchen" value="${esc(chatQ)}" oninput="chatQ=this.value;$('#clist').innerHTML=chatListHtml()"></div><div id="clist">${chatListHtml()}</div></aside><section class="cm" id="cmain">${chatMainHtml()}</section></div>`}
