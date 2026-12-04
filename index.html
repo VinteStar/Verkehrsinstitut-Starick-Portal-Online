@@ -212,6 +212,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dDE=i=>i?i.split("-").reverse().join("."):"";
 const hh=c=>String(c.zeit||"").slice(0,5);
+const norm=u=>u&&u.rolle==="super"?{...u,rolle:"haupt",super:true}:u;
+const SUP_INFO="Bei Fragen zum System bitte an den Support wenden";
 const isSchule=u=>u&&(u.rolle==="haupt"||u.rolle==="unter");
 const isTeam=u=>u&&u.rolle!=="schueler";
 const chips=(name,arr=[])=>KLASSEN.map(k=>`<label class="chk"><input type="checkbox" name="${name}" value="${k}" ${arr.includes(k)?"checked":""}>${k}</label>`).join("");
@@ -245,7 +247,7 @@ async function start(session){
   if(!session){me=null;P=[];K=[];T=[];chatReset();return render()}
   const {data,error}=await sb.from("profiles").select("*").eq("id",session.user.id).single();
   if(error||!data){err="Dein Profil konnte nicht geladen werden. Bitte melde dich erneut an.";await sb.auth.signOut();return render()}
-  me=data;PREF=(session.user.user_metadata&&session.user.user_metadata.kalender)||{};tab=/[?&]chat=1/.test(location.search)?"chat":isTeam(data)?"kal":"schueler";selS=null;editS=false;pendingMail=null;err="";ok="";
+  me=norm(data);PREF=(session.user.user_metadata&&session.user.user_metadata.kalender)||{};tab=/[?&]chat=1/.test(location.search)?"chat":isTeam(data)?"kal":"schueler";selS=null;editS=false;pendingMail=null;err="";ok="";
   hinweis=kamVonMail?"Danke, deine E-Mail-Adresse ist bestätigt.":"";
   await laden()}
 async function laden(){
@@ -256,8 +258,8 @@ async function laden(){
   K=r[0].data||[];T=r[1].data||[];if(isTeam(me)){V=r[2].data||[];A=r[3].data||[];B=r[4].data||[]}P=isSchule(me)?(r[r.length-1].data||[]):[me];
   const bl=await sb.rpc("kurs_belegung");BEL={};(bl.data||[]).forEach(x=>BEL[x.kurs_id]=x.belegt);
   const fs=await sb.from("fahrstunden").select("*").order("datum").order("von");S=fs.data||[];if(me.rolle==="schueler"){const ml=await sb.rpc("mein_lehrer");MEINL=ml.data||""}
-  const m=getP(me.id);if(m)me=m;
-  if(!isSchule(me)){const pr=await sb.from("profiles").select("*").eq("id",me.id).single();if(pr.data)me=pr.data}
+  const m=getP(me.id);if(m)me=norm(m);
+  if(!isSchule(me)){const pr=await sb.from("profiles").select("*").eq("id",me.id).single();if(pr.data)me=norm(pr.data)}
   if(me.rolle==="haupt")await ladeCodes();
   if(!chatOK&&!chatErr)await ladeChat();
   render();pushPruefen()}
@@ -670,10 +672,12 @@ function bildKlein(file){return new Promise((res,rej)=>{const img=new Image(),u=
 async function profilBild(inp){const f=inp.files&&inp.files[0];if(!f)return;pmsg="";
  try{const d=await bildKlein(f);const {error}=await sb.from("profilbilder").upsert({user_id:me.id,bild:d});if(error)throw error;await ladeChat(true);pmsg="Foto gespeichert."}catch(e){pmsg=msg(e)}render()}
 async function profilBildWeg(){const {error}=await sb.from("profilbilder").delete().eq("user_id",me.id);pmsg=error?msg(error):"Foto entfernt.";if(!error)await ladeChat(true);render()}
-function profilCard(){const c=kontakt(me.id)||{name:nm(me)},rolle=me.rolle==="schueler"?"Fahrschüler":me.rolle==="mitarbeiter"?"Fahrlehrer":"Fahrschule";
+function profilCard(){const c=kontakt(me.id)||{name:nm(me)},rolle=me.super?"Support":me.rolle==="schueler"?"Fahrschüler":me.rolle==="mitarbeiter"?"Fahrlehrer":"Fahrschule";
  return `<div class="card"><h2>Profil</h2><p class="mut" style="margin-top:0">Dein Foto sehen die Personen, mit denen du im Chat schreibst. Darunter steht automatisch „${rolle}“.</p>
  <div class="prof">${avatar(c,"big")}<div><label class="fbtn">Foto wählen<input type="file" accept="image/*" hidden onchange="profilBild(this)"></label>${c.bild?` <button class="s" onclick="profilBildWeg()">Foto entfernen</button>`:""}</div></div>
+ ${me.super?`<label for="supinfo" style="margin-top:12px">Beschreibung im Chat (Support)</label><input id="supinfo" maxlength="150" value="${esc(c.info||"")}" placeholder="${esc(SUP_INFO)}"><button class="s" style="margin-top:8px" onclick="supInfoSave()">Beschreibung speichern</button>`:""}
  ${pmsg?`<p role="status" style="color:var(--ok)">${esc(pmsg)}</p>`:""}</div>`}
+async function supInfoSave(){const v=($("#supinfo")||{}).value||"";const {error}=await sb.rpc("support_info_setzen",{p_info:v});pmsg=error?msg(error):"Beschreibung gespeichert.";if(!error)await ladeChat(true);render()}
 
 /* ---- Benachrichtigungen (Push) ---- */
 const VAPID_PUBLIC="BAhkgW_mNLJK8ClgQQ75pZ-a6a9whneOOPjMQMlQ_Tdw_YPsu3lqsJ6vUnQBjS9jVdLL7shmOWhxDYMhJuRADvs";
@@ -724,24 +728,26 @@ function chatLive(){if(CH||!me)return;
  if(!chatTimer)chatTimer=setInterval(async()=>{if(me&&chatOK&&document.visibilityState==="visible"){await ladeChat(false);chatUpdate()}},30000)}
 function chatNeu(m){if(!m||NACHR.some(x=>x.id===m.id))return;NACHR.push(m);
  if(tab==="chat"&&m.chat===chatKey&&m.absender_id!==me.id)chatGelesen(m.chat);chatUpdate()}
-function chatListe(){const c=[{key:"e:"+me.id,name:"Erinnerungen",sub:"Automatische Hinweise",bot:true}],sch={name:"Fahrschule",sub:"Fahrschule"};
+function chatListe(){const sup=KONT.find(x=>x.rolle==="super")||{},c=[{key:"e:"+me.id,name:"Erinnerungen",sub:"Automatische Hinweise",bot:true}],sch={name:"Fahrschule",sub:"Fahrschule"};
  if(me.rolle==="schueler"){c.push({...sch,key:"s:"+me.id,schule:true});const l=kontakt(me.lehrer_id);if(l)c.push({key:dKey(me.id,l.id),name:l.name,bild:l.bild,info:l.info,sub:"Fahrlehrer"})}
  else if(me.rolle==="mitarbeiter"){c.push({...sch,key:"s:"+me.id,schule:true});KONT.filter(x=>x.rolle==="schueler").forEach(x=>c.push({key:dKey(me.id,x.id),name:x.name,bild:x.bild,info:x.info,sub:"Fahrschüler"}))}
- else{KONT.filter(x=>x.rolle==="schueler"||x.rolle==="mitarbeiter").forEach(x=>c.push({key:"s:"+x.id,name:x.name,bild:x.bild,info:x.info,sub:x.rolle==="schueler"?"Fahrschüler":"Fahrlehrer"}));
+ else{if(me.super)KONT.filter(x=>x.id!==me.id&&x.rolle!=="super").forEach(x=>c.push({key:"p:"+x.id,name:x.name,bild:x.bild,sub:"Support-Anfrage"}));
+  KONT.filter(x=>x.rolle==="schueler"||x.rolle==="mitarbeiter").forEach(x=>c.push({key:"s:"+x.id,name:x.name,bild:x.bild,info:x.info,sub:x.rolle==="schueler"?"Fahrschüler":"Fahrlehrer"}));
   if(kursChatOk())K.forEach(k=>c.push({key:"k:"+k.id,name:"Kurs "+k.klasse+" · "+k.thema,sub:dDE(k.datum)+" · Gruppe",kurs:true}))}
+ if(!me.super)c.splice(1,0,{key:"p:"+me.id,name:"Support",bild:sup.bild,sub:sup.info||SUP_INFO,support:true});
  return c}
 const unreadMap=()=>{const un={};NACHR.forEach(m=>{if(m.absender_id!==me.id&&m.created_at>(GEL[m.chat]||""))un[m.chat]=(un[m.chat]||0)+1});return un};
 const zeitK=ts=>{const d=new Date(ts),h=new Date(),g=new Date(h-864e5),s=x=>x.toDateString();
  return s(d)===s(h)?d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):s(d)===s(g)?"Gestern":d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"})};
 function chatListHtml(){const lm={};NACHR.forEach(m=>lm[m.chat]=m);const un=unreadMap(),q=chatQ.trim().toLowerCase();
- let l=chatListe();if(q)l=l.filter(c=>c.name.toLowerCase().includes(q));else if(isSchule(me))l=l.filter(c=>c.bot||lm[c.key]);
+ let l=chatListe();if(q)l=l.filter(c=>c.name.toLowerCase().includes(q));else if(isSchule(me))l=l.filter(c=>c.bot||c.support||lm[c.key]);
  l.sort((a,b)=>((lm[b.key]||{}).created_at||"").localeCompare((lm[a.key]||{}).created_at||"")||a.name.localeCompare(b.name,"de"));
  return l.map(c=>{const m=lm[c.key],n=un[c.key];
-  return `<button class="ci ${c.key===chatKey?"on":""}" onclick="chatWahl('${esc(c.key)}')">${c.bot?'<span class="av">🔔</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${m?esc((m.absender_id===me.id?"Du: ":"")+(m.datei_name&&!m.text?"📎 "+m.datei_name:m.text.split("\n")[0].slice(0,70))):esc(c.sub||"")}</span></span><span class="ct">${m?`<time>${zeitK(m.created_at)}</time>`:""}${n?`<i class="nb">${n}</i>`:""}</span></button>`}).join("")
+  return `<button class="ci ${c.key===chatKey?"on":""}" onclick="chatWahl('${esc(c.key)}')">${c.bot?'<span class="av">🔔</span>':c.support&&!c.bild?'<span class="av">🎧</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${m?esc((m.absender_id===me.id?"Du: ":"")+(m.datei_name&&!m.text?"📎 "+m.datei_name:m.text.split("\n")[0].slice(0,70))):esc(c.sub||"")}</span></span><span class="ct">${m?`<time>${zeitK(m.created_at)}</time>`:""}${n?`<i class="nb">${n}</i>`:""}</span></button>`}).join("")
   ||`<p class="mut" style="padding:16px">${isSchule(me)&&!q?"Noch keine Chats. Suche oben nach einem Namen, um einen Chat zu starten.":"Keine Treffer."}</p>`}
 const dGr=n=>n>=1048576?(n/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(n/1024))+" KB";
-const msgKann=m=>m.absender_id===me.id||(chatKey&&chatKey[0]==="e")||(me.rolle==="haupt"&&chatKey&&(chatKey[0]==="s"||chatKey[0]==="k"));
-function msgsHtml(){let last="";const dk=chatKey&&chatKey[0]!=="d"&&chatKey[0]!=="e";
+const msgKann=m=>m.absender_id===me.id||(chatKey&&chatKey[0]==="e")||(me.rolle==="haupt"&&chatKey&&(chatKey[0]==="s"||chatKey[0]==="k"))||(me.super&&chatKey&&chatKey[0]==="p");
+function msgsHtml(){let last="";const dk=chatKey&&chatKey[0]!=="d"&&chatKey[0]!=="e"&&chatKey[0]!=="p";
  return NACHR.filter(m=>m.chat===chatKey).map(m=>{const d=new Date(m.created_at),tag=d.toLocaleDateString("sv-SE"),mine=m.absender_id===me.id;let sep="";
   if(tag!==last){last=tag;const h=new Date().toLocaleDateString("sv-SE"),g=new Date(Date.now()-864e5).toLocaleDateString("sv-SE");sep=`<div class="msep"><span>${tag===h?"Heute":tag===g?"Gestern":dDE(tag)}</span></div>`}
   const k=kontakt(m.absender_id),who=!mine&&dk&&m.absender_id?`<b>${esc(k?k.name:"Fahrschule")}</b>`:"",kann=msgKann(m),sel=msgSel===m.id;
@@ -773,7 +779,7 @@ async function chatDatei(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f
  upl=false;if(b)b.disabled=false}
 function chatMainHtml(){const c=chatListe().find(x=>x.key===chatKey);
  if(!c)return '<div class="cempty"><div><div style="font-size:2.4rem">💬</div><p>Wähle links einen Chat aus.</p></div></div>';
- return `<div class="chd"><button class="s cback" onclick="chatZurueck()" aria-label="Zurück zur Chatliste">‹</button>${c.bot?'<span class="av">🔔</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${esc(c.sub||"")}</span></span></div>
+ return `<div class="chd"><button class="s cback" onclick="chatZurueck()" aria-label="Zurück zur Chatliste">‹</button>${c.bot?'<span class="av">🔔</span>':c.support&&!c.bild?'<span class="av">🎧</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${esc(c.sub||"")}</span></span></div>
  <div class="cmsgs" id="cmsgs">${msgsHtml()}</div>
  ${chatKey[0]==="e"?'<div class="cinp" style="justify-content:center"><small class="mut">Diese Nachrichten werden automatisch gesendet.</small></div>':`<div class="cinp">${me.rolle!=="schueler"?`<label class="plus" id="cplus" title="Dokument hinzufügen" aria-label="Dokument hinzufügen">＋<input type="file" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt,image/*" onchange="chatDatei(this)"></label>`:""}<textarea id="cin" rows="1" maxlength="2000" placeholder="Nachricht schreiben" aria-label="Nachricht" onkeydown="cinKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea><button class="send" onclick="chatSend()" aria-label="Senden"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 20.5v-6.4l9-2.1-9-2.1V3.5L22 12 3 20.5z"/></svg></button></div>`}`}
 function chatView(){
