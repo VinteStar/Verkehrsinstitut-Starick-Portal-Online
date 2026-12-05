@@ -64,6 +64,7 @@ tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 .tag.on{color:var(--blau);border-color:transparent;background:var(--soft)}
 .tag.rot{color:var(--rot);border-color:transparent;background:color-mix(in srgb,var(--rot) 12%,var(--card))}
 .tag.off{color:var(--mut)}
+button:disabled{opacity:.45;cursor:not-allowed}
 .err{color:var(--rot);margin:10px 0 0;font-weight:550}.mut{color:var(--mut)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 .chk{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:inherit;color:var(--tx);font-weight:400}
@@ -186,10 +187,19 @@ const SUPABASE_URL="https://owqayeghesxbzbqlzzdg.supabase.co";      // z. B. htt
 const SUPABASE_KEY="sb_publishable_h_lFqwvlyTpvKdfef0Y9hQ_xeFffj9x";   // Publishable Key (früher "anon key") – NIE den secret/service_role Key!
 // Theoriethemen je Führerscheinklasse (Platzhalter, bitte durch echte Themen ersetzen)
 const THEMEN = {
-  B:["Grundstoff 1","Grundstoff 2","Grundstoff 3","Grundstoff 4","Grundstoff 5","Grundstoff 6","Zusatzstoff B 1","Zusatzstoff B 2"],
-  A:["Grundstoff 1","Grundstoff 2","Grundstoff 3","Grundstoff 4","Grundstoff 5","Grundstoff 6","Zusatzstoff A 1","Zusatzstoff A 2"],
   AM:["Grundstoff 1","Grundstoff 2","Grundstoff 3","Grundstoff 4","Grundstoff 5","Grundstoff 6"],
-  BE:["Zusatzstoff BE 1"],C:["Zusatzstoff C 1","Zusatzstoff C 2"],CE:["Zusatzstoff CE 1"]
+  A1:["Grundstoff 1","Grundstoff 2","Grundstoff 3","Grundstoff 4","Grundstoff 5","Grundstoff 6","Zusatzstoff A1 1","Zusatzstoff A1 2"],
+  A2:["Grundstoff 1","Grundstoff 2","Grundstoff 3","Grundstoff 4","Grundstoff 5","Grundstoff 6","Zusatzstoff A2 1","Zusatzstoff A2 2"],
+  A:["Grundstoff 1","Grundstoff 2","Grundstoff 3","Grundstoff 4","Grundstoff 5","Grundstoff 6","Zusatzstoff A 1","Zusatzstoff A 2"],
+  B:["Grundstoff 1","Grundstoff 2","Grundstoff 3","Grundstoff 4","Grundstoff 5","Grundstoff 6","Zusatzstoff B 1","Zusatzstoff B 2"],
+  B197:["Zusatzstoff B197 1"],
+  BE:["Zusatzstoff BE 1"],
+  C1:["Zusatzstoff C1 1","Zusatzstoff C1 2"],
+  C1E:["Zusatzstoff C1E 1"],
+  C:["Zusatzstoff C 1","Zusatzstoff C 2"],
+  CE:["Zusatzstoff CE 1"],
+  D:["Zusatzstoff D 1","Zusatzstoff D 2"],
+  T:["Zusatzstoff T 1"]
 };
 const KLASSEN=Object.keys(THEMEN);
 const KURSE_FUER_SCHUELER=false; // true = Fahrschüler sehen Kurse und Lernstand (erst bei Online-Unterricht einschalten)
@@ -258,6 +268,8 @@ async function laden(){
   K=r[0].data||[];T=r[1].data||[];if(isTeam(me)){V=r[2].data||[];A=r[3].data||[];B=r[4].data||[]}P=isSchule(me)?(r[r.length-1].data||[]):[me];
   const bl=await sb.rpc("kurs_belegung");BEL={};(bl.data||[]).forEach(x=>BEL[x.kurs_id]=x.belegt);
   const fs=await sb.from("fahrstunden").select("*").order("datum").order("von");S=fs.data||[];if(me.rolle==="schueler"){const ml=await sb.rpc("mein_lehrer");MEINL=ml.data||""}
+  {const pr=await sb.from("pruefungen").select("*").order("datum").order("zeit");PR=pr.error?[]:(pr.data||[])}
+  if(me.rolle==="mitarbeiter"){const ms=await sb.rpc("meine_schueler");MS=ms.error?[]:(ms.data||[])}
   const m=getP(me.id);if(m)me=norm(m);
   if(!isSchule(me)){const pr=await sb.from("profiles").select("*").eq("id",me.id).single();if(pr.data)me=norm(pr.data)}
   if(me.rolle==="haupt")await ladeCodes();
@@ -349,7 +361,7 @@ function studentDetail(u){
  return `<div class="card"><div class="row"><h2>${esc(u.vorname)} ${esc(u.nachname)}</h2><span><button class="s" onclick="selS=null;editS=false;render()">Zurück zur Liste</button> <button class="s" onclick="editS=!editS;err='';render()">${editS?"Bearbeiten beenden":"Bearbeiten"}</button>${me.rolle==="haupt"?` <button class="s" style="color:var(--rot)" onclick="delSchueler('${u.id}')">Fahrschüler löschen</button>`:""}</span></div>
  ${editS?`<div><label>E-Mail</label>${esc(u.email)} <small class="mut">(kann nur der Fahrschüler selbst ändern)</small></div>${editForm(u)}`:`<div class="grid"><div><label>E-Mail</label>${esc(u.email)}</div><div><label>Geburtsdatum</label>${dDE(u.geb)}</div><div><label>Wohnort</label>${esc(u.ort||"–")}</div><div><label>Telefon</label>${u.telefon?`<a href="tel:${esc(u.telefon)}">${esc(u.telefon)}</a>`:"–"}</div>
  <div><label>Hat bereits</label>${esc(u.hat.join(", ")||"keine")}</div><div><label>Will machen</label>${esc(u.will.join(", "))}</div></div>`}</div>
- <div class="card"><h2>Fahrlehrer</h2><div class="row" style="justify-content:flex-start"><select id="zl" style="max-width:280px"><option value="">– keiner –</option>${P.filter(x=>x.rolle==="mitarbeiter").map(x=>`<option value="${x.id}" ${u.lehrer_id===x.id?"selected":""}>${esc(nm(x))}</option>`).join("")}</select><button class="s" onclick="zuordL('${u.id}')">Zuordnen</button></div>${errp()}</div>
+ <div class="card"><h2>Fahrlehrer</h2><div class="row" style="justify-content:flex-start"><select id="zl" style="max-width:280px"><option value="">– keiner –</option>${P.filter(x=>x.rolle==="mitarbeiter").map(x=>`<option value="${x.id}" ${u.lehrer_id===x.id?"selected":""}>${esc(nm(x))}</option>`).join("")}</select><button class="s" onclick="zuordL('${u.id}')">Zuordnen</button></div>${u.lehrer_id?`<p style="margin:10px 0 0">Fahrstunden: <b>${u.lehrer_frei?"freigegeben":"nicht freigegeben"}</b> <button class="s" onclick="freiSetzen('${u.id}',${!u.lehrer_frei})">${u.lehrer_frei?"Sperren":"Freigeben"}</button></p>`:""}${errp()}</div>${prCard(u.id)}
  <div class="card"><h2>Theoriethemen</h2>${themenListe(u)}</div>
  <div class="card"><h2>Angemeldete Kurse</h2>${mine.length?mine.map(c=>`<div class="chk">${dDE(c.datum)} ${esc(hh(c))} · ${esc(c.klasse)} ${esc(c.thema)} · ${ort(c)} ${T.find(x=>x.kurs_id===c.id&&x.user_id===u.id).anwesend?'<span class="tag ok">anwesend</span>':""}</div>`).join(""):'<p class="mut">Noch keine Kurse.</p>'}</div>`}
 function themenListe(u){return u.will.map(k=>`<h3>Klasse ${esc(k)}</h3><div class="grid">${(THEMEN[k]||[]).map(t=>`<div class="chk"><span class="tag ${done(u,k,t)?"ok":"off"}">${done(u,k,t)?"abgeschlossen":"offen"}</span> ${esc(t)}</div>`).join("")}</div>`).join("")}
@@ -387,8 +399,8 @@ async function anw(id,u,v){await aktion(sb.from("teilnahmen").update({anwesend:v
 const navM=()=>`<div class="mn"><button class="s" aria-label="Vorheriger Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()">‹</button><b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b><button class="s" aria-label="Nächster Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()">›</button></div>`;
 const errp=()=>err?`<p class="err" role="alert">${esc(err)}</p>`:"";
 const nm=u=>`${u.vorname} ${u.nachname}`.trim();
-function teamView(){const t=[["kal","Kalender"],["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["chat","Chat"],["konto","Mein Konto"]];
- return navBar(t)+(tab==="chat"?chatView():tab==="kal"?kalView():tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
+function teamView(){const t=[["kal","Kalender"],["ms","Fahrschüler"],["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["chat","Chat"],["konto","Mein Konto"]];
+ return navBar(t)+(tab==="chat"?chatView():tab==="kal"?kalView():tab==="ms"?meineSchuelerView():tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
 async function fn(body){const {data,error}=await sb.functions.invoke("mitarbeiter",{body});
  if(error){let m=error.message;try{const j=await error.context.json();m=j.fehler||m}catch(e){}throw new Error(m)}
  if(data&&data.fehler)throw new Error(data.fehler);return data}
@@ -446,13 +458,13 @@ async function buche(){const b={auto_id:$("#ba").value,datum:$("#bd").value,von:
 async function delBuch(id){await aktion(sb.from("auto_buchungen").delete().eq("id",id))}
 
 /* ---- Fahrstunden (freie Zeiten der Fahrlehrer) ---- */
-let MEINL="",S=[],selTag=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"}),fsL=null;
+let MEINL="",S=[],PR=[],MS=[],selMS=null,msq="",msk="",msf="",chatVor="",selTag=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"}),fsL=null;
 const t5=x=>String(x||"").slice(0,5);
 const wd=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short"});
-function fsTeacher(lid,adm){const my=S.filter(x=>x.lehrer_id===lid),day=my.filter(x=>x.datum===selTag);
+function fsTeacher(lid,adm){const LS=lehrerSchueler(lid),my=S.filter(x=>x.lehrer_id===lid),day=my.filter(x=>x.datum===selTag);
  const ev=my.map(x=>({datum:x.datum,t:t5(x.von)+" "+(x.schueler_id?(x.schueler_name||"belegt"):"frei"),c:x.schueler_id?kCol("fs_belegt"):kCol("fs_frei")}));
  return errp()+`<div class="card"><div class="row"><h2>Kalender</h2>${navM()}</div><p class="mut" style="margin:0 0 8px">Auf einen Tag klicken, um Zeiten anzusehen${adm?"":" oder einzutragen"}.</p>${cal(ev,true)}</div>
- <div class="card"><h2>${wd(selTag)}, ${dDE(selTag)}</h2>${day.length?day.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${t5(x.von)}–${t5(x.bis)} Uhr</b>${x.klasse?` <span class="tag">Klasse ${esc(x.klasse)}</span>`:""} ${x.schueler_id?`<span class="tag rot">belegt: ${esc(x.schueler_name||"Fahrschüler")}</span>${x.schueler_telefon?` <a href="tel:${esc(x.schueler_telefon)}">${esc(x.schueler_telefon)}</a>`:""}`:'<span class="tag ok">frei</span>'}</span><button class="s" onclick="delSlot('${x.id}')">Löschen</button></div>`).join(""):'<p class="mut">An diesem Tag ist nichts eingetragen.</p>'}
+ <div class="card"><h2>${wd(selTag)}, ${dDE(selTag)}</h2>${day.length?day.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${t5(x.von)}–${t5(x.bis)} Uhr</b>${x.klasse?` <span class="tag">Klasse ${esc(x.klasse)}</span>`:""} ${x.schueler_id?`<span class="tag rot">belegt: ${esc(x.schueler_name||"Fahrschüler")}</span>${x.schueler_telefon?` <a href="tel:${esc(x.schueler_telefon)}">${esc(x.schueler_telefon)}</a>`:""}`:'<span class="tag ok">frei</span>'}</span><span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${x.schueler_id?`<button class="s" onclick="slotAus('${x.id}')">Austragen</button>`:(LS.length?`<select id="zs_${x.id}" style="max-width:190px" aria-label="Fahrschüler eintragen"><option value="">Fahrschüler eintragen …</option>${LS.map(u=>`<option value="${u.id}">${esc(nm(u))}</option>`).join("")}</select><button class="s" onclick="slotZu('${x.id}')">Eintragen</button>`:"")}<button class="s" onclick="delSlot('${x.id}')">Löschen</button></span></div>`).join(""):'<p class="mut">An diesem Tag ist nichts eingetragen.</p>'}
  ${adm?"":`<h3>Freie Zeit eintragen</h3><div class="grid"><div><label>Von</label><input id="sv" type="time"></div><div><label>Bis</label><input id="sbis" type="time"></div><div><label>Führerscheinklasse</label><select id="sk"><option value="">Alle Klassen</option>${KLASSEN.map(k=>`<option>${k}</option>`).join("")}</select></div><div><label>Wochen (1 = nur dieser Tag)</label><input id="sw" type="number" min="1" max="26" value="1"></div></div><button class="p" onclick="addSlot()">Eintragen</button>`}</div>`}
 async function addSlot(){const von=$("#sv").value,bis=$("#sbis").value,n=Math.min(26,Math.max(1,parseInt($("#sw").value,10)||1));
  if(!von||!bis){err="Bitte Von und Bis angeben.";return render()}
@@ -462,8 +474,14 @@ async function addSlot(){const von=$("#sv").value,bis=$("#sbis").value,n=Math.mi
  const bad=rows.find(r=>S.some(x=>x.lehrer_id===me.id&&x.datum===r.datum&&t5(x.von)<r.bis&&t5(x.bis)>r.von));
  if(bad){err="Am "+dDE(bad.datum)+" überschneidet sich die Zeit mit einem vorhandenen Eintrag.";return render()}
  err="";await aktion(sb.from("fahrstunden").insert(rows))}
-async function delSlot(id){const x=S.find(q=>q.id===id);if(!confirm(x&&x.schueler_id?"Ein Fahrschüler hat sich hier eingetragen. Der Eintrag wird mit dem Termin gelöscht. Fortfahren?":"Eintrag löschen?"))return;
- await aktion(sb.from("fahrstunden").delete().eq("id",id))}
+const lehrerSchueler=lid=>me.id===lid&&me.rolle==="mitarbeiter"?MS:P.filter(u=>u.rolle==="schueler"&&u.lehrer_id===lid);
+const binnen24=x=>{const d=new Date(x.datum+"T"+t5(x.von)).getTime()-Date.now();return d>0&&d<FRIST_H*36e5};
+function warnText(x){return `ACHTUNG: Bitte ruf ${x.schueler_name||"den Fahrschüler"}${x.schueler_telefon?" unter "+x.schueler_telefon:" per Telefon"} an und sag Bescheid, dass der Termin am ${dDE(x.datum)} um ${t5(x.von)} Uhr entfällt.${binnen24(x)?"\n\nDer Termin liegt innerhalb der 24-Stunden-Frist.":""}\n\nHast du den Fahrschüler informiert?`}
+async function slotAus(id){const x=S.find(q=>q.id===id);if(!x)return;if(!confirm(warnText(x)+"\n\nOK = Fahrschüler jetzt austragen"))return;await aktion(sb.rpc("slot_austragen",{p_id:id}))}
+async function slotZu(id){const v=($("#zs_"+id)||{}).value;if(!v){err="Bitte zuerst einen Fahrschüler auswählen.";return render()}await aktion(sb.rpc("slot_zuweisen",{p_id:id,p_schueler:v}))}
+async function delSlot(id){const x=S.find(q=>q.id===id);if(!x)return;
+ if(x.schueler_id){if(!confirm(warnText(x)+"\n\nOK = Termin löschen"))return}else if(!confirm("Eintrag löschen?"))return;
+ await aktion(sb.rpc("slot_loeschen",{p_id:id}))}
 function fsAdmin(){const l=P.filter(u=>u.rolle==="mitarbeiter");if(!fsL||!getP(fsL))fsL=l[0]?l[0].id:null;
  return `<h2 style="margin:0 0 10px">Fahrstunden der Fahrlehrer</h2>`+(l.length?`<nav>${l.map(u=>`<button class="${fsL===u.id?"on":""}" onclick="fsL='${u.id}';render()">${esc(nm(u))}</button>`).join("")}</nav>`+fsTeacher(fsL,true):'<p class="mut">Noch keine Mitarbeiter angelegt.</p>')}
 const icsT=x=>String(x||"").replace(/([\\,;])/g,"\\$1");
@@ -483,11 +501,29 @@ function ics(id){const x=S.find(q=>q.id===id),stamp=new Date().toISOString().rep
  dl("Fahrstunde_"+x.datum+".ics",L.join("\r\n")+"\r\n","text/calendar;charset=utf-8")}
 const FRIST_H=24; // Fahrstunden: innerhalb dieser Stunden vor Beginn kein Buchen/Absagen mehr (muss zu SQL Teil 11 passen)
 const zuSpaet=x=>new Date(x.datum+"T"+x.von.slice(0,5)).getTime()-Date.now()<FRIST_H*36e5;
-function fsStudent(){const t=heute(),mine=S.filter(x=>x.schueler_id===me.id&&x.datum>=t),free=S.filter(x=>!x.schueler_id&&x.datum>=t&&!zuSpaet(x));
+const vorbei=x=>new Date(x.datum+"T"+t5(x.bis)).getTime()<Date.now();
+const prName=a=>a==="praktisch"?"Praktische Prüfung":"Theorieprüfung";
+const snm=id=>{const u=getP(id)||MS.find(x=>x.id===id);return u?nm(u):"Fahrschüler"};
+const plus1=z=>{const [h,m]=t5(z).split(":").map(Number);return String(Math.min(23,h+1)).padStart(2,"0")+":"+String(m).padStart(2,"0")};
+const prTitel=x=>prName(x.art)+(x.klasse?" Klasse "+x.klasse:"");
+function prGcal(id){const x=PR.find(q=>q.id===id);return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(prTitel(x))+"&dates="+ld(x.datum,x.zeit)+"/"+ld(x.datum,plus1(x.zeit))+"&ctz=Europe/Berlin&location="+encodeURIComponent(x.ort||"")+"&details="+encodeURIComponent("Verkehrsinstitut Starick")}
+function prIcs(id){const x=PR.find(q=>q.id===id),stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+ const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Verkehrsinstitut Starick//Fahrschulportal//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT","UID:"+x.id+"@verkehrsinstitut-starick","DTSTAMP:"+stamp,"DTSTART:"+utcStr(x.datum,x.zeit),"DTEND:"+utcStr(x.datum,plus1(x.zeit)),"SUMMARY:"+icsT(prTitel(x)),"LOCATION:"+icsT(x.ort||""),"DESCRIPTION:Verkehrsinstitut Starick","STATUS:CONFIRMED","BEGIN:VALARM","TRIGGER:-PT2H","ACTION:DISPLAY","DESCRIPTION:Prüfung","END:VALARM","END:VEVENT","END:VCALENDAR"];
+ dl("Pruefung_"+x.datum+".ics",L.join("\r\n")+"\r\n","text/calendar;charset=utf-8")}
+const GELB="#e0a800";
+function slotFrage(id){const x=S.find(q=>q.id===id);if(!x||!me.lehrer_id)return;
+ chatVor=`Hallo, ist die Fahrstunde am ${dDE(x.datum)} um ${t5(x.von)} Uhr noch frei? Ich hätte sie gern.`;chatKey=dKey(me.id,me.lehrer_id);chatOeffnen()}
+function fsStudent(){const t=heute(),mine=S.filter(x=>x.schueler_id===me.id&&!vorbei(x)),has=mine.length>0,free=S.filter(x=>!x.schueler_id&&x.datum>=t&&!vorbei(x)),prs=PR.filter(x=>x.schueler_id===me.id&&x.datum>=t);
  const kl=x=>x.klasse?` · Klasse ${esc(x.klasse)}`:"";
- return `<div class="card"><div class="row"><h2>Meine Fahrstunden</h2><button class="s" onclick="laden()">Aktualisieren</button></div>${mine.length?mine.map(x=>`<div style="padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_belegt")}"><div class="row"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}${kl(x)}</span>${!zuSpaet(x)?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich (weniger als 24 Std.). Bitte ruf in der Fahrschule an.</small>'}</div>
+ const prCardS=prs.length?`<div class="card"><h2>Meine Prüfungstermine</h2>${prs.map(x=>`<div style="padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("pr")}"><b>${prName(x.art)}${x.klasse?" · Klasse "+esc(x.klasse):""}</b><br>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.zeit)} Uhr${x.ort?" · "+esc(x.ort):""}<div style="margin-top:6px"><button class="s" onclick="window.open(prGcal('${x.id}'),'_blank','noopener')">Google Kalender</button> <button class="s" onclick="prIcs('${x.id}')">Apple / Outlook (.ics)</button></div></div>`).join("")}</div>`:"";
+ const freiHtml=!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>'
+  :!me.lehrer_frei?`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p><p class="mut">Dein Fahrlehrer hat dich noch nicht für Fahrstunden freigegeben. Sobald er das tut, siehst du hier seine freien Termine und bekommst eine Mitteilung.</p>`
+  :`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>${has?'<p class="mut">Du hast schon einen Termin. Nach dieser Fahrstunde kannst du den nächsten buchen.</p>':""}`+(free.length?`<p class="mut" style="font-size:.85rem"><span style="display:inline-block;width:10px;height:10px;background:${kCol("fs_frei")};border-radius:2px"></span> buchbar · <span style="display:inline-block;width:10px;height:10px;background:${GELB};border-radius:2px"></span> unter 24 Std.: nicht mehr buchbar, du kannst deinen Fahrlehrer fragen</p>`+free.map(x=>zuSpaet(x)
+   ?`<div class="row" style="padding:6px 0 6px 10px;border-top:1px solid var(--line);border-left:4px solid ${GELB}"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)} <span class="tag" style="color:#7a5b00;background:#fff4cc;border-color:transparent">unter 24 Std.</span></span><button class="s" onclick="slotFrage('${x.id}')">Fahrlehrer fragen</button></div>`
+   :`<div class="row" style="padding:6px 0 6px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_frei")}"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" ${has?"disabled":""} onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):`<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen (Klasse ${esc(me.will.join(", "))}).</p>`);
+ return prCardS+`<div class="card"><div class="row"><h2>Meine Fahrstunden</h2><button class="s" onclick="laden()">Aktualisieren</button></div>${mine.length?mine.map(x=>`<div style="padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_belegt")}"><div class="row"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr · ${esc(x.lehrer_name)}${kl(x)}</span>${!zuSpaet(x)?`<button class="s" onclick="slotAb('${x.id}')">Absagen</button>`:'<small class="mut">Absage nicht mehr möglich (weniger als 24 Std.). Bitte ruf in der Fahrschule an.</small>'}</div>
  <div style="margin-top:6px"><button class="s" onclick="window.open(gcal('${x.id}'),'_blank','noopener')">Google Kalender</button> <button class="s" onclick="ics('${x.id}')">Apple / Outlook (.ics)</button></div></div>`).join(""):'<p class="mut">Du hast noch keine Fahrstunde eingetragen.</p>'}</div>
- <div class="card"><h2>Freie Fahrstunden</h2>${!me.lehrer_id?'<p class="mut">Dir wurde noch kein Fahrlehrer zugeordnet. Bitte wende dich an die Fahrschule.</p>':`<p class="mut" style="margin-top:0">Dein Fahrlehrer: <b>${esc(MEINL||"–")}</b></p>`+(free.length?free.map(x=>`<div class="row" style="padding:6px 0 6px 10px;border-top:1px solid var(--line);border-left:4px solid ${kCol("fs_frei")}"><span>${wd(x.datum)}, ${dDE(x.datum)} · ${t5(x.von)}–${t5(x.bis)} Uhr${kl(x)}</span><button class="s" onclick="slotBu('${x.id}')">Eintragen</button></div>`).join(""):`<p class="mut">Zurzeit sind keine freien Zeiten für dich eingetragen (Klasse ${esc(me.will.join(", "))}). Termine in den nächsten 24 Stunden können nicht mehr gebucht werden.</p>`)}</div>`}
+ <div class="card"><h2>Freie Fahrstunden</h2>${freiHtml}</div>`}
 async function delSchueler(id){const u=getP(id);if(!u)return;
   if(!confirm(`${u.vorname} ${u.nachname} wirklich endgültig löschen?\n\nKonto, Daten und Fahrstunden-Buchungen werden entfernt. Das kann nicht rückgängig gemacht werden.`))return;
   try{const f=await sb.rpc("schueler_dateien",{p_id:id});if(f.data&&f.data.length)await sb.storage.from("chat-dateien").remove(f.data)}catch(e){}
@@ -505,7 +541,8 @@ const KAT={
  fzb_me:{l:"Meine Fahrzeugbuchungen",c:"#f59e0b"},
  fzb_other:{l:"Fahrzeugbuchungen anderer",c:"#64748b"},
  hu:{l:"HU-Termine",c:"#db2777"},
- sp:{l:"SP-Termine",c:"#0891b2"}
+ sp:{l:"SP-Termine",c:"#0891b2"},
+ pr:{l:"Prüfungen",c:"#ea580c"}
 };
 const kOn=k=>!PREF.an||PREF.an[k]!==false;
 const kCol=k=>{const c=PREF.farbe&&PREF.farbe[k];return /^#[0-9a-f]{6}$/i.test(c||"")?c:KAT[k].c};
@@ -514,6 +551,7 @@ function kalEvents(){const ev=[],adm=isSchule(me),aN=id=>(A.find(a=>a.id===id)||
  S.forEach(x=>{const z=t5(x.von)+"–"+t5(x.bis),kl=x.klasse?" · Klasse "+x.klasse:"";
   if(x.schueler_id)add("fs_belegt",{datum:x.datum,von:t5(x.von),t:t5(x.von)+" "+(x.schueler_name||"belegt"),d:z+kl+(x.schueler_telefon?" · Tel. "+x.schueler_telefon:"")+(adm?" · Fahrlehrer "+x.lehrer_name:"")});
   else add("fs_frei",{datum:x.datum,von:t5(x.von),t:t5(x.von)+" frei"+(adm?" · "+vn(x.lehrer_name):""),d:z+kl+(x.schueler_telefon?" · Tel. "+x.schueler_telefon:"")+(adm?" · Fahrlehrer "+x.lehrer_name:"")})});
+ PR.forEach(x=>add("pr",{datum:x.datum,von:t5(x.zeit),t:t5(x.zeit)+" "+prName(x.art)+" · "+snm(x.schueler_id),d:(x.klasse?"Klasse "+x.klasse:"")+(x.ort?(x.klasse?" · ":"")+x.ort:"")}));
  V.forEach(v=>add("ver",{datum:v.datum,von:t5(v.zeit),t:(v.zeit?t5(v.zeit)+" ":"")+v.titel,d:v.ort||""}));
  K.forEach(c=>add("kurs",{datum:c.datum,von:hh(c),t:hh(c)+" "+c.klasse+" "+c.thema,d:c.art==="online"?"Online":"Vor Ort – "+(c.ort||"")}));
  B.forEach(b=>{const me_=b.user_id===me.id;add(me_?"fzb_me":"fzb_other",{datum:b.datum,von:t5(b.von),t:t5(b.von)+" "+aN(b.auto_id)+(me_?"":" · "+vn(b.wer)),d:t5(b.von)+"–"+t5(b.bis)+" · "+b.wer+(b.zweck?" · "+b.zweck:"")})});
@@ -623,6 +661,30 @@ function studentHome(){const u=me,p=progress(u),today=heute();
 async function anm(id){await aktion(sb.from("teilnahmen").insert({kurs_id:id,user_id:me.id}))}
 async function abm(id){await aktion(sb.from("teilnahmen").delete().match({kurs_id:id,user_id:me.id}))}
 
+/* ---- Prüfungstermine und Freigabe ---- */
+function prCard(sid){const l=PR.filter(x=>x.schueler_id===sid).sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit)),u=getP(sid)||MS.find(x=>x.id===sid)||{},ks=(u.will&&u.will.length)?u.will:KLASSEN;
+ return `<div class="card"><h2>Prüfungstermine</h2>${l.length?l.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${prName(x.art)}</b>${x.klasse?" · Klasse "+esc(x.klasse):""} · ${dDE(x.datum)}, ${t5(x.zeit)} Uhr${x.ort?" · "+esc(x.ort):""}</span><button class="s" onclick="prDel('${x.id}')">Löschen</button></div>`).join(""):'<p class="mut">Noch kein Prüfungstermin eingetragen.</p>'}
+ <h3>Prüfung eintragen</h3><div class="grid"><div><label for="pa">Art</label><select id="pa"><option value="praktisch">Praktische Prüfung</option><option value="theorie">Theorieprüfung</option></select></div><div><label for="pk">Klasse</label><select id="pk">${ks.map(k=>`<option>${esc(k)}</option>`).join("")}</select></div><div><label for="pd">Datum</label><input id="pd" type="date"></div><div><label for="pz">Uhrzeit</label><input id="pz" type="time"></div><div><label for="po">Ort (optional)</label><input id="po"></div></div>
+ <button class="p" onclick="prAdd('${sid}')">Eintragen</button>${errp()}<p class="mut" style="font-size:.85rem">Der Fahrschüler sieht den Termin in seinem Portal und bekommt eine Mitteilung.</p></div>`}
+async function prAdd(sid){const d={p_schueler:sid,p_art:$("#pa").value,p_datum:$("#pd").value||null,p_zeit:$("#pz").value||null,p_ort:$("#po").value,p_klasse:$("#pk").value};
+ if(!d.p_datum||!d.p_zeit){err="Bitte Datum und Uhrzeit angeben.";return render()}
+ await aktion(sb.rpc("pruefung_eintragen",d))}
+async function prDel(id){if(!confirm("Prüfungstermin löschen? Der Fahrschüler bekommt eine Mitteilung."))return;await aktion(sb.rpc("pruefung_loeschen",{p_id:id}))}
+async function freiSetzen(id,v){await aktion(sb.rpc("schueler_freigabe",{p_id:id,p_frei:v}))}
+function msTable(){const q=msq.trim().toLowerCase();let l=MS;
+ if(q)l=l.filter(u=>[u.vorname,u.nachname,u.ort,u.telefon].join(" ").toLowerCase().includes(q));
+ if(msk)l=l.filter(u=>(u.will||[]).includes(msk));
+ if(msf)l=l.filter(u=>msf==="ja"?u.lehrer_frei:!u.lehrer_frei);
+ return l.length?`<div class="wrap"><table><tr><th>Name</th><th>Telefon</th><th>Klassen</th><th>Fahrstunden</th><th></th></tr>${l.map(u=>`<tr><td>${esc(nm(u))}</td><td>${u.telefon?`<a href="tel:${esc(u.telefon)}">${esc(u.telefon)}</a>`:"–"}</td><td>${esc((u.will||[]).join(", "))}</td><td>${u.lehrer_frei?'<span class="tag ok">freigegeben</span>':'<span class="tag">nicht freigegeben</span>'}</td><td style="white-space:nowrap">${u.lehrer_frei?`<button class="s" onclick="freiSetzen('${u.id}',false)">Sperren</button>`:`<button class="p" style="margin:0" onclick="freiSetzen('${u.id}',true)">Freigeben</button>`} <button class="s" onclick="selMS='${u.id}';render()">Prüfungen</button></td></tr>`).join("")}</table></div>`
+  :`<p class="mut">${MS.length?"Keine Treffer.":"Dir sind noch keine Fahrschüler zugeordnet. Die Fahrschule ordnet sie dir zu."}</p>`}
+function meineSchuelerView(){
+ if(selMS&&MS.find(x=>x.id===selMS)){const u=MS.find(x=>x.id===selMS);
+  return `<div class="card"><div class="row"><h2>${esc(nm(u))}</h2><button class="s" onclick="selMS=null;err='';render()">Zurück zur Liste</button></div><div class="grid"><div><label>Telefon</label>${u.telefon?`<a href="tel:${esc(u.telefon)}">${esc(u.telefon)}</a>`:"–"}</div><div><label>Wohnort</label>${esc(u.ort||"–")}</div><div><label>Klassen</label>${esc((u.will||[]).join(", "))}</div><div><label>Fahrstunden</label>${u.lehrer_frei?"freigegeben":"nicht freigegeben"}</div></div></div>`+prCard(u.id)}
+ return errp()+`<div class="card"><h2>Meine Fahrschüler (${MS.length})</h2><p class="mut" style="margin-top:0">Ein Fahrschüler sieht deine freien Termine erst, wenn du ihn freigibst.</p><div class="grid">
+ <div><label for="mqi">Suchen</label><input id="mqi" type="search" value="${esc(msq)}" placeholder="Name, Ort, Telefon" oninput="msq=this.value;$('#mrows').innerHTML=msTable()"></div>
+ <div><label for="mki">Klasse</label><select id="mki" onchange="msk=this.value;$('#mrows').innerHTML=msTable()"><option value="">Alle</option>${KLASSEN.map(k=>`<option ${msk===k?"selected":""}>${k}</option>`).join("")}</select></div>
+ <div><label for="mfi">Freigabe</label><select id="mfi" onchange="msf=this.value;$('#mrows').innerHTML=msTable()"><option value="">Alle</option><option value="ja" ${msf==="ja"?"selected":""}>freigegeben</option><option value="nein" ${msf==="nein"?"selected":""}>nicht freigegeben</option></select></div></div>
+ <div id="mrows" style="margin-top:12px">${msTable()}</div></div>`}
 /* ---- Fahrschüler suchen / bearbeiten ---- */
 let sfq="",sfk="",sfl="",editS=false;
 function studentTable(){const alle=P.filter(u=>u.rolle==="schueler"),q=sfq.trim().toLowerCase();let l=alle;
@@ -781,7 +843,7 @@ function chatMainHtml(){const c=chatListe().find(x=>x.key===chatKey);
  if(!c)return '<div class="cempty"><div><div style="font-size:2.4rem">💬</div><p>Wähle links einen Chat aus.</p></div></div>';
  return `<div class="chd"><button class="s cback" onclick="chatZurueck()" aria-label="Zurück zur Chatliste">‹</button>${c.bot?'<span class="av">🔔</span>':c.support&&!c.bild?'<span class="av">🎧</span>':c.kurs?'<span class="av">👥</span>':c.schule?'<span class="av">VS</span>':avatar(c)}<span class="cn"><b>${esc(c.name)}</b><span>${esc(c.sub||"")}</span></span></div>
  <div class="cmsgs" id="cmsgs">${msgsHtml()}</div>
- ${chatKey[0]==="e"?'<div class="cinp" style="justify-content:center"><small class="mut">Diese Nachrichten werden automatisch gesendet.</small></div>':`<div class="cinp">${me.rolle!=="schueler"?`<label class="plus" id="cplus" title="Dokument hinzufügen" aria-label="Dokument hinzufügen">＋<input type="file" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt,image/*" onchange="chatDatei(this)"></label>`:""}<textarea id="cin" rows="1" maxlength="2000" placeholder="Nachricht schreiben" aria-label="Nachricht" onkeydown="cinKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea><button class="send" onclick="chatSend()" aria-label="Senden"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 20.5v-6.4l9-2.1-9-2.1V3.5L22 12 3 20.5z"/></svg></button></div>`}`}
+ ${chatKey[0]==="e"?'<div class="cinp" style="justify-content:center"><small class="mut">Diese Nachrichten werden automatisch gesendet.</small></div>':`<div class="cinp">${me.rolle!=="schueler"?`<label class="plus" id="cplus" title="Dokument hinzufügen" aria-label="Dokument hinzufügen">＋<input type="file" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt,image/*" onchange="chatDatei(this)"></label>`:""}<textarea id="cin" rows="1" maxlength="2000" placeholder="Nachricht schreiben" aria-label="Nachricht" onkeydown="cinKey(event)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'">${esc(chatVor)}</textarea><button class="send" onclick="chatSend()" aria-label="Senden"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 20.5v-6.4l9-2.1-9-2.1V3.5L22 12 3 20.5z"/></svg></button></div>`}`}
 function chatView(){
  if(chatErr)return `<div class="card"><h2>Chat</h2><p class="err" role="alert">Der Chat ist noch nicht eingerichtet oder nicht erreichbar (${esc(chatErr)}). Wurde SQL-Teil 13 ausgeführt?</p></div>`;
  return `<div class="chat ${chatKey?"open":""}"><aside class="cl"><div class="cls"><input id="cq" type="search" placeholder="Suchen oder neuen Chat starten" aria-label="Chats durchsuchen" value="${esc(chatQ)}" oninput="chatQ=this.value;$('#clist').innerHTML=chatListHtml()"></div><div id="clist">${chatListHtml()}</div></aside><section class="cm" id="cmain">${chatMainHtml()}</section></div>`}
@@ -791,17 +853,17 @@ function chatBadges(){if(!me)return;const n=Object.values(unreadMap()).reduce((a
  [$("#cbadge"),$("#nbadge")].forEach(e=>{if(e){e.hidden=!n;e.textContent=t}})}
 async function chatGelesen(k){const ms=NACHR.filter(m=>m.chat===k);if(!ms.length)return;const z=ms[ms.length-1].created_at;if(GEL[k]&&GEL[k]>=z)return;
  GEL[k]=z;chatBadges();await sb.from("chat_gelesen").upsert({user_id:me.id,chat:k,zuletzt:z})}
-function chatWahl(k){chatKey=k;render();const el=$("#cmsgs");if(el)el.scrollTop=el.scrollHeight;chatGelesen(k);
+function chatWahl(k){chatKey=k;chatVor="";render();const el=$("#cmsgs");if(el)el.scrollTop=el.scrollHeight;chatGelesen(k);
  if(!matchMedia("(max-width:640px)").matches){const t=$("#cin");if(t)t.focus()}}
 function chatZurueck(){chatKey=null;render()}
 function chatOeffnen(){tab="chat";selS=null;err="";render();ladeChat(true).then(()=>{if(tab==="chat"){const t=$("#cin"),v=t?t.value:"";render();const n=$("#cin");if(n&&v)n.value=v;const el=$("#cmsgs");if(el)el.scrollTop=el.scrollHeight;if(chatKey)chatGelesen(chatKey)}})}
 function cinKey(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatSend()}}
-async function chatSend(){const t=$("#cin");if(!t||!chatKey)return;const text=t.value.trim();if(!text)return;t.value="";t.style.height="auto";
+async function chatSend(){const t=$("#cin");if(!t||!chatKey)return;const text=t.value.trim();if(!text)return;t.value="";chatVor="";t.style.height="auto";
  const {data,error}=await sb.from("nachrichten").insert({chat:chatKey,absender_id:me.id,text}).select().single();
  if(error){t.value=text;alert("Die Nachricht konnte nicht gesendet werden: "+msg(error));return}
  chatNeu(data);const el=$("#cmsgs");if(el)el.scrollTop=el.scrollHeight;chatGelesen(chatKey)}
 function navBar(t){return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="navTo('${k}')">${l}${k==="chat"?'<i class="nb" id="nbadge" hidden></i>':""}</button>`).join("")}</nav>`}
-function navTo(k){tab=k;selS=null;editS=false;err="";ok="";kok="";kerr="";zerr="";hinweis="";neu=null;if(k==="chat")chatOeffnen();else render()}
+function navTo(k){tab=k;selS=null;selMS=null;editS=false;err="";ok="";kok="";kerr="";zerr="";hinweis="";neu=null;if(k==="chat")chatOeffnen();else render()}
 
 function render(){
  $("#out").hidden=!me;$("#chatbtn").hidden=!me;$("#who").innerHTML=me?`${avatar(kontakt(me.id)||{name:nm(me)})}<span class="wn">${esc(nm(me))}</span>`:"";
