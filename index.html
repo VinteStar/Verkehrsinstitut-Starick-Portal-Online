@@ -814,8 +814,14 @@ function msgsHtml(){let last="";const dk=chatKey&&chatKey[0]!=="d"&&chatKey[0]!=
   if(tag!==last){last=tag;const h=new Date().toLocaleDateString("sv-SE"),g=new Date(Date.now()-864e5).toLocaleDateString("sv-SE");sep=`<div class="msep"><span>${tag===h?"Heute":tag===g?"Gestern":dDE(tag)}</span></div>`}
   const k=kontakt(m.absender_id),who=!mine&&dk&&m.absender_id?`<b>${esc(k?k.name:"Fahrschule")}</b>`:"",kann=msgKann(m),sel=msgSel===m.id;
   const datei=m.datei_pfad?`<button class="dat" onclick="event.stopPropagation();dateiOeffnen('${esc(m.id)}')"><span>📎</span><span class="dn">${esc(m.datei_name||"Dokument")}<small>${m.datei_groesse?dGr(m.datei_groesse):""}</small></span></button>`:"";
-  return sep+`<div class="mrow ${mine?"me":""}"><div class="mb ${kann?"del":""} ${sel?"sel":""}" ${kann?`onclick="msgWahl('${esc(m.id)}')"`:""}>${who}${datei}${esc(m.text)}<time>${d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</time>${sel?`<span class="mact"><button class="s" onclick="event.stopPropagation();msgDel('${esc(m.id)}')">Löschen</button></span>`:""}</div></div>`}).join("")
+  return sep+`<div class="mrow ${mine?"me":""}"><div class="mb del ${sel?"sel":""}" onclick="msgWahl('${esc(m.id)}')">${who}${datei}${esc(m.text)}<time>${d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</time>${sel?`<span class="mact">${m.text?`<button class="s" onclick="event.stopPropagation();msgKopie('${esc(m.id)}')">${msgKop===m.id?"Kopiert ✓":"Kopieren"}</button>`:""}${kann?` <button class="s" onclick="event.stopPropagation();msgDel('${esc(m.id)}')">Löschen</button>`:""}</span>`:""}</div></div>`}).join("")
   ||`<p class="mut" style="text-align:center;margin-top:30px">${chatKey&&chatKey[0]==="e"?"Noch keine Erinnerungen. Hier erscheinen automatisch Hinweise zu Fahrstunden und Terminen.":"Noch keine Nachrichten. Schreib die erste."}</p>`}
+let msgKop=null;
+async function msgKopie(id){const m=NACHR.find(x=>x.id===id);if(!m||!m.text)return;let ok=false;
+ try{await navigator.clipboard.writeText(m.text);ok=true}catch(e){}
+ if(!ok){const t=document.createElement("textarea");t.value=m.text;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{ok=document.execCommand("copy")}catch(e){}t.remove()}
+ if(!ok){alert("Kopieren war nicht möglich. Markiere den Text und kopiere ihn von Hand.");return}
+ msgKop=id;chatUpdate();setTimeout(()=>{if(msgKop===id){msgKop=null;msgSel=null;chatUpdate()}},1400)}
 function msgWahl(id){msgSel=msgSel===id?null:id;chatUpdate()}
 async function msgDel(id){const m=NACHR.find(x=>x.id===id);if(!m)return;if(!confirm("Diese Nachricht für alle löschen?"))return;
  const {data,error}=await sb.from("nachrichten").delete().eq("id",id).select("id");
