@@ -64,6 +64,7 @@ tr:hover td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 .tag.on{color:var(--blau);border-color:transparent;background:var(--soft)}
 .tag.rot{color:var(--rot);border-color:transparent;background:color-mix(in srgb,var(--rot) 12%,var(--card))}
 .tag.off{color:var(--mut)}
+mark{background:#fff0a8;color:#5a4500;padding:0 3px;border-radius:3px}
 button:disabled{opacity:.45;cursor:not-allowed}
 .err{color:var(--rot);margin:10px 0 0;font-weight:550}.mut{color:var(--mut)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
@@ -172,6 +173,9 @@ img.av{object-fit:cover}
 #druck .anw{text-align:left}
 #druck .anw table{width:100%;border-collapse:collapse;margin-top:14px}
 #druck .anw th,#druck .anw td{border:1px solid #000;padding:9px 8px;text-align:left;font-size:14px}
+#druck section.vvt{text-align:left;padding-top:0;font-size:12px;page-break-after:auto}
+#druck .vvt table{width:100%;border-collapse:collapse;margin:6px 0 12px;page-break-inside:avoid}#druck .vvt th,#druck .vvt td{border:1px solid #000;padding:5px 7px;text-align:left;vertical-align:top;font-size:12px}#druck .vvt th{width:26%;background:#eee}
+#druck .vvt h1{font-size:22px}#druck .vvt h2{font-size:17px;margin:14px 0 4px}#druck .vvt h3{font-size:14px;margin:12px 0 4px}#druck .vvt mark{background:#ff0}
 #druck .anw h1{font-size:24px}#druck .anw h2{font-size:18px;margin:6px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -179,8 +183,11 @@ img.av{object-fit:cover}
 <body>
 <header><div class="hin"><div class="brand"><div><b>Verkehrsinstitut Starick</b><small>Fahrschulportal<span class="ort"> · Forst (Lausitz)</span></small></div></div><div class="usr"><button id="chatbtn" class="ic" hidden onclick="chatOeffnen()" aria-label="Chat öffnen"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg><i class="nb" id="cbadge" hidden></i></button><span id="who"></span><button id="out" hidden onclick="logout()">Abmelden</button></div></div></header>
 <main id="app"></main>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<!-- Lokale Kopien (Datenschutz: keine Verbindung zu Fremdservern). Fehlen die Dateien, wird ersatzweise jsDelivr genutzt. -->
+<script src="qrcode.js"></script>
+<script>window.qrcode||(window.CDN_GENUTZT=true,document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>'))</script>
+<script src="supabase.min.js"></script>
+<script>window.supabase||(window.CDN_GENUTZT=true,document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>'))</script>
 <script>
 /* ===== KONFIGURATION – hier eintragen ===== */
 const SUPABASE_URL="https://owqayeghesxbzbqlzzdg.supabase.co";      // z. B. https://abcdxyz.supabase.co
@@ -202,6 +209,111 @@ const THEMEN = {
   T:["Zusatzstoff T 1"]
 };
 const KLASSEN=Object.keys(THEMEN);
+/* ---- Rechtliches: BITTE die Angaben in [eckigen Klammern] ergänzen ---- */
+const RECHT={name:"Verkehrsinstitut Starick Fahrschulen & Ausbildung",inhaber:"Kristin Starick",strasse:"C.-A.-Groeschke Str. 45",ort:"03149 Forst, Deutschland",
+ tel:"03562 - 98 36 88",fax:"03562 - 66 74 28",mail:"info@verkehrsinstitut-starick.de",behoerde:"[zuständige Fahrerlaubnisbehörde / Aufsichtsbehörde ergänzen]",ustid:"DE 138 853 107",
+ region:"Frankfurt (eu-central-1), Deutschland",stand:"Dezember 2026",version:"2026-12"};
+let rechtSeite=null;
+const rl=t=>esc(t).replace(/\[[^\]]+\]/g,m=>`<mark>${m}</mark>`);
+function impressumHtml(){const r=RECHT;return `<h2>Impressum</h2><p class="mut">Angaben gemäß § 5 DDG</p>
+ <p><b>${rl(r.name)}</b><br>${rl(r.strasse)}<br>${rl(r.ort)}</p>
+ <p>Gesetzlicher Vertreter: Frau ${rl(r.inhaber)}</p>
+ <p>Telefon: ${rl(r.tel)}${r.fax?`<br>Fax: ${rl(r.fax)}`:""}<br>E-Mail: ${rl(r.mail)}</p>
+ ${r.ustid?`<p>Umsatzsteuer-Identifikationsnummer: ${rl(r.ustid)}</p>`:""}
+ <p>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV:<br>Frau ${rl(r.inhaber)}, Anschrift wie oben</p>`}
+function datenschutzHtml(){const r=RECHT;return `<h2>Datenschutzerklärung</h2><p class="mut">Stand: ${esc(r.stand)}</p>
+ <h3>1. Verantwortlicher</h3><p>${rl(r.name)}, vertreten durch Frau ${rl(r.inhaber)}, ${rl(r.strasse)}, ${rl(r.ort)}<br>Telefon ${rl(r.tel)} · E-Mail ${rl(r.mail)}</p>
+ <h3>2. Wofür wir deine Daten verwenden</h3>
+ <p>Das Fahrschulportal dient der Durchführung der Fahrausbildung: Anmeldung, Fahrstunden und Prüfungstermine, Theoriekurse, Erinnerungen und Kommunikation zwischen Fahrschüler, Fahrlehrer und Fahrschule.</p>
+ <p><b>Rechtsgrundlagen:</b> Durchführung des Ausbildungsvertrags (Art. 6 Abs. 1 lit. b DSGVO), gesetzliche Pflichten der Fahrschule (Art. 6 Abs. 1 lit. c DSGVO), berechtigtes Interesse an einer sicheren und funktionierenden Plattform (Art. 6 Abs. 1 lit. f DSGVO) sowie deine Einwilligung bei Mitteilungen auf dein Gerät (Art. 6 Abs. 1 lit. a DSGVO).</p>
+ <h3>3. Welche Daten verarbeitet werden</h3>
+ <ul><li>Stammdaten: Vor- und Nachname, Geburtsdatum, Wohnort (Stadt), Telefonnummer, E-Mail-Adresse, gewünschte und vorhandene Führerscheinklassen, zugeordneter Fahrlehrer.</li>
+ <li>Ausbildungsdaten: Fahrstunden, Prüfungstermine, Teilnahme an Theoriekursen und Anwesenheit.</li>
+ <li>Kommunikation: Chat-Nachrichten, hochgeladene Dokumente, automatische Erinnerungen, optional ein Profilfoto.</li>
+ <li>Technische Daten: Anmeldedaten (das Passwort wird nur verschlüsselt gespeichert), bei eingeschalteten Mitteilungen eine Gerätekennung des Push-Dienstes, IP-Adresse bei jedem Aufruf.</li></ul>
+ <h3>4. Wer Zugriff hat</h3>
+ <ul><li>Fahrschule (Haupt- und Zweigstellen-Accounts): alle Daten der Fahrschüler.</li>
+ <li>Fahrlehrer: Daten der ihnen zugeordneten Fahrschüler (Name, Telefon, Klassen, Termine, Prüfungen, Chat).</li>
+ <li>Fahrschüler: nur die eigenen Daten.</li>
+ <li>Support: Systembetreuer mit Zugriff zur technischen Betreuung des Portals.</li></ul>
+ <h3>5. Empfänger und Dienstleister</h3>
+ <ul><li><b>Supabase</b> (Datenbank, Anmeldung, Datei-Speicher). Server-Standort: ${rl(r.region)}. Mit dem Anbieter besteht ein Auftragsverarbeitungsvertrag.</li>
+ <li><b>Resend</b> (Versand von E-Mails wie Bestätigung und Terminerinnerung). Auftragsverarbeitungsvertrag liegt vor.</li>
+ <li><b>GitHub Pages</b> (Bereitstellung der Webseite). Dabei wird deine IP-Adresse an den Betreiber übermittelt.</li>
+ ${window.CDN_GENUTZT?'<li><b>jsDelivr</b> (Auslieferung von Programmbibliotheken). Dabei wird deine IP-Adresse übermittelt.</li>':""}
+ <li><b>Push-Dienste</b> deines Browsers oder Betriebssystems (Google, Apple, Mozilla, Microsoft), nur wenn du Mitteilungen einschaltest.</li></ul>
+ <p>Soweit Anbieter ihren Sitz in den USA haben, erfolgt die Übermittlung auf Grundlage des EU-US Data Privacy Framework oder von Standardvertragsklauseln (Art. 44 ff. DSGVO).</p>
+ <h3>6. Mitteilungen auf dein Gerät</h3><p>Mitteilungen sind freiwillig und jederzeit im Konto ausschaltbar. Der Text einer Nachricht kann auf dem Sperrbildschirm sichtbar sein. Schalte Mitteilungen nur auf Geräten ein, die andere nicht einsehen können.</p>
+ <h3>7. Speicherdauer</h3>
+ <ul><li>Konto- und Ausbildungsdaten: bis zum Ende der Ausbildung und anschließend solange gesetzliche Aufbewahrungspflichten der Fahrschule bestehen. Danach werden sie gelöscht.</li>
+ <li>Automatische Erinnerungen: 90 Tage.</li>
+ <li>Du kannst dein Konto jederzeit selbst löschen (Mein Konto). Dabei werden deine Daten, Chats und Dokumente entfernt, soweit keine gesetzliche Pflicht zur Aufbewahrung besteht.</li></ul>
+ <h3>8. Cookies und lokale Speicherung</h3><p>Das Portal verwendet nur technisch notwendige Speicher im Browser (Anmeldung, Einstellungen wie Kalenderansicht). Es gibt keine Werbung, kein Tracking und keine Analyse-Dienste. Eine Einwilligung dafür ist nicht erforderlich.</p>
+ <h3>9. Minderjährige</h3><p>Fahrschüler unter 18 Jahren dürfen sich nur mit Einverständnis der Erziehungsberechtigten registrieren.</p>
+ <h3>10. Deine Rechte</h3>
+ <p>Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21 DSGVO). Eine erteilte Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen. Deine Daten kannst du im Konto selbst herunterladen und dein Konto löschen. Für alles andere wende dich an ${rl(r.mail)}.</p>
+ <p><b>Beschwerde:</b> Du kannst dich bei der Datenschutz-Aufsichtsbehörde beschweren, in Brandenburg: Die Landesbeauftragte für den Datenschutz und für das Recht auf Akteneinsicht Brandenburg, Stahnsdorfer Damm 77, 14532 Kleinmachnow.</p>
+ <h3>11. Bereitstellung und Entscheidungen</h3><p>Ohne die Pflichtangaben ist keine Registrierung möglich. Eine automatisierte Entscheidungsfindung oder Profilbildung findet nicht statt.</p>`}
+function rechtView(){return `<div class="card" style="max-width:760px;margin:16px auto"><button class="s" onclick="rechtSeite=null;window.scrollTo(0,0);render()">‹ Zurück</button>${rechtSeite==="impressum"?impressumHtml():datenschutzHtml()}</div>`}
+function rechtOpen(w){rechtSeite=w;window.scrollTo(0,0);render()}
+const footerHtml=()=>`<p class="kalfoot" style="text-align:center;margin:22px 0 10px"><a href="#" onclick="event.preventDefault();rechtOpen('datenschutz')">Datenschutz</a> · <a href="#" onclick="event.preventDefault();rechtOpen('impressum')">Impressum</a></p>`;
+
+
+/* ---- Verzeichnis der Verarbeitungstätigkeiten (Art. 30 DSGVO) ---- */
+const VVT=[
+ {n:"Fahrschulportal: Verwaltung der Fahrschüler und der Ausbildung",z:"Durchführung der Fahrausbildung: Registrierung, Zuordnung zu Fahrlehrern, Fahrstunden, Prüfungstermine, Theoriekurse und Anwesenheit.",
+  p:"Fahrschüler",d:"Vor- und Nachname, Geburtsdatum, Wohnort (Stadt), Telefonnummer, E-Mail-Adresse, vorhandene und gewünschte Führerscheinklassen, Fahrlehrer, Fahrstunden, Prüfungstermine, Kursteilnahmen",
+  g:"Art. 6 Abs. 1 lit. b DSGVO (Ausbildungsvertrag), lit. c (gesetzliche Pflichten)",e:"Fahrschule (Haupt- und Zweigstellen-Accounts), zugeordneter Fahrlehrer; Auftragsverarbeiter Supabase (Hosting), GitHub Pages (Webseite)",
+  f:"Bis zum Ende der Ausbildung, danach nach den gesetzlichen Aufbewahrungsfristen der Fahrschule; Löschung auf Wunsch oder durch Konto-Löschung"},
+ {n:"Registrierung per QR-Code und Einwilligungsnachweis",z:"Kontrollierte Anmeldung neuer Fahrschüler, Nachweis der Kenntnisnahme der Datenschutzerklärung und der Zustimmung der Erziehungsberechtigten bei Minderjährigen.",
+  p:"Fahrschüler, bei Minderjährigen Erziehungsberechtigte",d:"Anmeldedaten, Zeitpunkt und Version der Zustimmung, Anmeldecode der Klasse",
+  g:"Art. 6 Abs. 1 lit. b und lit. c DSGVO, Art. 7 DSGVO (Nachweis)",e:"Fahrschule; Supabase (Anmeldedienst); Resend (Bestätigungs-E-Mail)",f:"Wie Stammdaten; Anmeldecodes bis zum Austausch durch die Fahrschule"},
+ {n:"Chat und Dokumentenaustausch",z:"Kommunikation zwischen Fahrschüler, Fahrlehrer, Fahrschule und Support; Austausch von Dokumenten durch Fahrschule und Fahrlehrer.",
+  p:"Fahrschüler, Fahrlehrer, Mitarbeiter der Fahrschule",d:"Nachrichtentexte, Dokumente (PDF, Bilder, Office-Dateien), optional Profilfoto, Zeitstempel",
+  g:"Art. 6 Abs. 1 lit. b und lit. f DSGVO",e:"Gesprächspartner im jeweiligen Chat; Fahrschule; Supabase (Datenbank und Datei-Speicher)",f:"Bis zur Löschung der Nachricht oder des Kontos; Dokumente werden mit dem Konto gelöscht"},
+ {n:"Erinnerungen und Mitteilungen",z:"Automatische Hinweise zu Fahrstunden, Terminen und freigewordenen Terminen, per E-Mail, im Portal und als Mitteilung auf das Gerät.",
+  p:"Fahrschüler, Fahrlehrer, Mitarbeiter der Fahrschule",d:"E-Mail-Adresse, Terminangaben, Gerätekennung des Push-Dienstes",
+  g:"Art. 6 Abs. 1 lit. b DSGVO; für Mitteilungen auf dem Gerät Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)",e:"Resend (E-Mail), Supabase, Push-Dienste von Google, Apple, Mozilla oder Microsoft",f:"Erinnerungen im Portal 90 Tage; Geräte-Anmeldung bis zum Ausschalten oder Konto-Löschung"},
+ {n:"Accounts von Fahrlehrern und Mitarbeitern",z:"Zugang zum Portal, Rechteverwaltung (Fahrlehrer, Zweigstelle, Hauptaccount, Support), Terminverwaltung.",
+  p:"Fahrlehrer, Mitarbeiter",d:"Name, Benutzername, Kontakt-E-Mail, Telefonnummer, Fahrstunden-Zeiten, Fahrzeugbuchungen",
+  g:"Art. 6 Abs. 1 lit. b DSGVO i. V. m. § 26 BDSG (Beschäftigungsverhältnis)",e:"Fahrschule; Supabase",f:"Bis zum Ende des Beschäftigungsverhältnisses, danach Löschung des Accounts"},
+ {n:"Betrieb und Sicherheit der Plattform",z:"Technischer Betrieb, Fehlersuche, Schutz vor Missbrauch.",
+  p:"Alle Nutzer",d:"IP-Adresse, Zeitpunkt des Zugriffs, technische Protokolle der Dienstleister",
+  g:"Art. 6 Abs. 1 lit. f DSGVO",e:"Supabase, GitHub Pages",f:"Nach den Fristen der Dienstleister"}
+];
+const TOM=["Zugriffskontrolle: Rollen (Fahrschüler, Fahrlehrer, Zweigstelle, Hauptaccount, Support); jeder sieht nur die ihm zugewiesenen Daten, durchgesetzt in der Datenbank (Row-Level-Security).",
+ "Anmeldung: persönliche Konten, Passwörter nur verschlüsselt gespeichert, Registrierung nur mit QR-Code der Fahrschule, Passwort-Zurücksetzen per E-Mail.",
+ "Verschlüsselung: Übertragung ausschließlich per HTTPS; Dateien im privaten Speicher, Zugriff nur über zeitlich begrenzte Links.",
+ "Auftragsverarbeitung: Verträge mit Supabase und Resend [bitte Abschluss bestätigen].",
+ "Datensparsamkeit: nur Wohnort (Stadt) statt Anschrift; keine Tracking- oder Analyse-Dienste.",
+ "Betroffenenrechte: Download der eigenen Daten und Konto-Löschung im Portal; Löschung durch die Fahrschule.",
+ "Löschkonzept: Konto-Löschung, automatische Löschung von Erinnerungen nach 90 Tagen, Löschung von Fahrschülern durch die Fahrschule.",
+ "Datensicherung: [bitte ergänzen, z. B. nächtlicher Export auf eigenen Speicher].",
+ "Organisatorisch: Schulung und Verpflichtung der Mitarbeiter auf das Datengeheimnis [bitte bestätigen]; Geräte der Fahrschule mit Bildschirmsperre."];
+function vvtHtml(){const r=RECHT,h=new Date().toLocaleDateString("de-DE");
+ const row=(a,b)=>`<tr><th>${a}</th><td>${rl(b)}</td></tr>`;
+ return `<h1>Verzeichnis von Verarbeitungstätigkeiten</h1><p>nach Art. 30 Abs. 1 DSGVO · Stand ${h}</p>
+ <h2>Verantwortlicher</h2><table>${row("Name",r.name)}${row("Inhaber / Leitung",r.inhaber)}${row("Anschrift",r.strasse+", "+r.ort)}${row("Telefon / E-Mail",r.tel+" · "+r.mail)}${row("Datenschutzbeauftragter","Nicht benannt (Ansprechpartner für Datenschutz: "+r.inhaber+")")}</table>
+ <h2>Verarbeitungstätigkeiten</h2>${VVT.map((v,i)=>`<h3>${i+1}. ${esc(v.n)}</h3><table>${row("Zweck",v.z)}${row("Betroffene Personen",v.p)}${row("Datenkategorien",v.d)}${row("Rechtsgrundlage",v.g)}${row("Empfänger",v.e)}${row("Drittlandübermittlung","Soweit Anbieter in den USA sitzen: EU-US Data Privacy Framework bzw. Standardvertragsklauseln. Server-Standort Supabase: "+r.region)}${row("Löschfristen",v.f)}</table>`).join("")}
+ <h3>Weitere Verarbeitungen der Fahrschule</h3><p>${rl("[Bitte ergänzen: Papier-Unterlagen der Fahrschüler, Anträge bei der Fahrerlaubnisbehörde, Buchhaltung und Rechnungen, Personalverwaltung, Videoüberwachung, Fahrzeugdaten u. a.]")}</p>
+ <h2>Technische und organisatorische Maßnahmen (Art. 32 DSGVO)</h2><ul>${TOM.map(t=>`<li>${rl(t)}</li>`).join("")}</ul>`}
+function vvtDruck(){let d=$("#druck");if(!d){d=document.createElement("div");d.id="druck";document.body.appendChild(d)}
+ d.innerHTML=`<section class="vvt">${vvtHtml()}</section>`;document.body.classList.add("drucke");setTimeout(()=>window.print(),80)}
+function vvtWord(){const css="body{font-family:Calibri,Arial,sans-serif;font-size:11pt}table{border-collapse:collapse;width:100%;margin-bottom:10pt}th,td{border:1px solid #444;padding:4pt 6pt;vertical-align:top;text-align:left}th{width:28%;background:#eee}mark{background:#ffff99}h1{font-size:18pt}h2{font-size:14pt}h3{font-size:12pt}";
+ dl("Verzeichnis_Verarbeitungstaetigkeiten.doc",`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Verzeichnis von Verarbeitungstätigkeiten</title><style>${css}</style></head><body>${vvtHtml()}</body></html>`,"application/msword")}
+
+/* Meine Daten: Download und Konto löschen */
+async function datenLaden(){const o={exportiert_am:new Date().toISOString(),profil:me,fahrstunden:S.filter(x=>x.schueler_id===me.id),pruefungen:PR.filter(x=>x.schueler_id===me.id),kursteilnahmen:T.filter(x=>x.user_id===me.id),nachrichten:NACHR.filter(m=>m.absender_id===me.id||/^(s|p|e|d):/.test(m.chat))};
+ dl("Meine_Daten_Fahrschulportal.json",JSON.stringify(o,null,2),"application/json")}
+async function kontoLoeschen(){
+ if(!confirm("Dein Konto wirklich endgültig löschen?\n\nDeine Daten, Chats und Dokumente werden entfernt. Das kann nicht rückgängig gemacht werden."))return;
+ const t=prompt('Zur Bestätigung bitte LÖSCHEN eingeben:');if(t!=="LÖSCHEN")return;
+ try{const f=await sb.rpc("meine_dateien");if(f.data&&f.data.length)await sb.storage.from("chat-dateien").remove(f.data)}catch(e){}
+ const {error}=await sb.rpc("konto_loeschen");if(error){err=msg(error);return render()}
+ try{await pushAbmelden()}catch(e){}await sb.auth.signOut();alert("Dein Konto wurde gelöscht.")}
+function datenCard(){return `<div class="card"><h2>Meine Daten und Datenschutz</h2><p class="mut" style="margin-top:0">Du kannst jederzeit eine Kopie deiner Daten herunterladen${me.rolle==="schueler"?" oder dein Konto löschen":""}.</p>
+ <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class="s" onclick="datenLaden()">Meine Daten herunterladen</button><button class="s" onclick="rechtOpen('datenschutz')">Datenschutzerklärung</button>${me.rolle==="schueler"?'<button class="s" style="color:var(--rot)" onclick="kontoLoeschen()">Konto löschen</button>':""}</div></div>`}
+
 const KURSE_FUER_SCHUELER=false; // true = Fahrschüler sehen Kurse und Lernstand (erst bei Online-Unterricht einschalten)
 const FZ_ARTEN=["Pkw","Lkw","Motorrad","Anhänger"];
 const FZ_ORTE=["Cottbus","Forst (Lausitz)","Sonstige"];
@@ -314,7 +426,10 @@ async function register(){const g=i=>$("#"+i).value.trim();
   const d={vorname:g("rv"),nachname:g("rn"),geb:g("rg"),ort:g("ro"),telefon:g("rt"),hat:checked("hat"),will:[REG.k],code:REG.c},e=g("re"),pw=$("#rp").value;
   if(!e||!d.vorname||!d.nachname||!d.geb||!d.ort||pw.length<6){err="Bitte alle Felder ausfüllen. Das Passwort braucht mindestens 6 Zeichen.";return render()}
   if(d.telefon.replace(/\D/g,"").length<6){err="Bitte eine gültige Telefonnummer angeben.";return render()}
-  if(!$("#rd").checked){err="Bitte stimme der Speicherung deiner Daten zu.";return render()}
+  if(!$("#rd").checked){err="Bitte bestätige die Datenschutzerklärung.";return render()}
+  {const gd=new Date(d.geb),h=new Date();let alter=h.getFullYear()-gd.getFullYear();if(h<new Date(h.getFullYear(),gd.getMonth(),gd.getDate()))alter--;
+   if(alter<18&&!$("#rer").checked){err="Fahrschüler unter 18 Jahren brauchen das Einverständnis der Erziehungsberechtigten. Bitte bestätige es.";return render()}}
+  d.dsgvo_am=new Date().toISOString();d.dsgvo_version=RECHT.version;
   const {data,error}=await sb.auth.signUp({email:e,password:pw,options:{data:d,emailRedirectTo:mailUrl()}});
   if(error){err=msg(error);return render()}
   if(data.user&&data.user.identities&&data.user.identities.length===0){err="Diese E-Mail-Adresse ist schon registriert.";return render()}
@@ -329,7 +444,8 @@ function authView(reg){return `<div class="card" style="max-width:520px;margin:2
  <label>E-Mail-Adresse</label><input id="re" type="email"><div class="grid"><div><label>Geburtsdatum</label><input id="rg" type="date"></div><div><label>Wohnort (nur die Stadt)</label><input id="ro" autocomplete="address-level2"></div></div><label>Telefonnummer (für Terminerinnerungen und Rückfragen)</label><input id="rt" type="tel" autocomplete="tel"><label>Führerscheinklasse</label><p style="margin:0"><b>${esc(REG.k)}</b></p>
  <label>Passwort (mindestens 6 Zeichen)</label><input id="rp" type="password" autocomplete="new-password">
  <h3>Führerscheinklassen, die du schon hast</h3><div class="grid">${chips("hat")}</div>
- <label class="chk" style="margin-top:14px"><input type="checkbox" id="rd">Ich bin einverstanden, dass das Verkehrsinstitut Starick meine Daten zur Durchführung der Fahrausbildung speichert.</label>
+ <label class="chk" style="margin-top:14px"><input type="checkbox" id="rd"><span>Ich habe die <a href="#" onclick="event.preventDefault();rechtOpen('datenschutz')">Datenschutzerklärung</a> gelesen und bin damit einverstanden, dass das Verkehrsinstitut Starick meine Daten zur Durchführung der Fahrausbildung speichert.</span></label>
+ <label class="chk"><input type="checkbox" id="rer"><span>Nur wenn ich unter 18 bin: Meine Erziehungsberechtigten sind mit der Registrierung und der Datenverarbeitung einverstanden.</span></label>
  <button class="p" onclick="register()">Registrieren</button>`:
  `<label>E-Mail oder Benutzername</label><input id="le" autocapitalize="none"><label>Passwort</label><input id="lp" type="password" onkeydown="if(event.key==='Enter')login()">
  <button class="p" onclick="login()">Anmelden</button><p style="margin:14px 0 0"><a href="#" onclick="event.preventDefault();go(2)">Passwort vergessen?</a></p>`}
@@ -610,7 +726,9 @@ function appCard(){return `<div class="card"><h2>Als App installieren</h2>${imAp
 function datenView(){return `<div class="card"><h2>Fahrschüler als Excel-Datei speichern</h2>
  <p class="mut">Die Dateien lassen sich direkt in Excel öffnen und liegen danach auf deinem PC. Die Daten selbst liegen sicher auf dem Server.</p>
  <button class="p" onclick="csvSchueler()">Fahrschülerliste herunterladen</button>
- <button class="p" onclick="csvKurse()">Kursteilnahmen herunterladen</button></div>`}
+ <button class="p" onclick="csvKurse()">Kursteilnahmen herunterladen</button></div>
+ <div class="card"><h2>Datenschutz-Verzeichnis</h2><p class="mut" style="margin-top:0">Das Verzeichnis der Verarbeitungstätigkeiten (Art. 30 DSGVO) wird aus den Angaben im Portal erstellt. Ergänze danach die gelb markierten Stellen und die weiteren Verarbeitungen deiner Fahrschule.</p>
+ <button class="p" onclick="vvtDruck()">Als PDF drucken oder speichern</button> <button class="s" onclick="vvtWord()">Als Word-Datei laden</button></div>`}
 function dl(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 const cell=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
 const csv=rows=>"\ufeff"+rows.map(r=>r.map(cell).join(";")).join("\r\n");
@@ -632,7 +750,7 @@ function kontoView(){const u=me;
  <label>Neues Passwort wiederholen</label><input id="kw" type="password" autocomplete="new-password">
  <h3>Zur Bestätigung</h3><label>Aktuelles Passwort</label><input id="ka" type="password" autocomplete="current-password">
  <button class="p" onclick="saveKonto()">Änderungen speichern</button>
- ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+profilCard()+pushCard()+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?qrCard()+zweigCard():"")+appCard()}
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${ok?`<p style="color:var(--ok)" role="status">${esc(ok)}</p>`:""}</div>`+profilCard()+pushCard()+datenCard()+(isTeam(u)?kalPrefCard():"")+(u.rolle==="haupt"?qrCard()+zweigCard():"")+appCard()}
 async function saveKonto(){const e=$("#ke")?$("#ke").value.trim():me.email,n=$("#kn").value,w=$("#kw").value;ok="";err="";
  if(!$("#ka").value){err="Bitte das aktuelle Passwort eingeben.";return render()}
  if(!e||!e.includes("@")){err="Bitte eine gültige E-Mail-Adresse eingeben.";return render()}
@@ -875,6 +993,8 @@ function render(){
  $("#out").hidden=!me;$("#chatbtn").hidden=!me;$("#who").innerHTML=me?`${avatar(kontakt(me.id)||{name:nm(me)})}<span class="wn">${esc(nm(me))}</span>`:"";
  const top=me&&hinweis?`<div class="card" role="status" style="border-color:var(--ok);color:var(--ok)">${esc(hinweis)}</div>`:"";
  $("#app").innerHTML=!konfiguriert?configView():recovery?recoveryView():lade?'<div class="card">Lädt …</div>':!me?(pendingMail?pendingView():authView(regMode)):top+instBanner()+pushBanner()+(isSchule(me)?schoolView():me.rolle==="mitarbeiter"?teamView():studentView());
+ if(rechtSeite)$("#app").innerHTML=rechtView();
+ if(rechtSeite||!me||tab!=="chat")$("#app").insertAdjacentHTML("beforeend",footerHtml());
  if($("#ct"))fillT();
  chatBadges();
  const nv=$("nav"),ab=nv&&nv.querySelector("button.on");if(ab&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=ab.offsetLeft-(nv.clientWidth-ab.offsetWidth)/2}
