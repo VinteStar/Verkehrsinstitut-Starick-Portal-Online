@@ -498,9 +498,9 @@ const configView=()=>`<div class="card"><h2>Einrichtung fehlt</h2><p>Bitte trage
 
 /* ---- Fahrschule ---- */
 function schoolView(){
- const t=[["kal","Kalender"],["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),["chat","Chat"],["konto","Mein Konto"]];
+ const t=[["kal","Kalender"],["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),...(isDev()?[["labor","Labor"]]:[]),...(me.super?[["entw","Entwickler"]]:[]),["chat","Chat"],["konto","Mein Konto"]];
  return navBar(t)+
- (tab==="kal"?kalView():tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="chat"?chatView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
+ (tab==="labor"?laborView():tab==="entw"?entwView():tab==="kal"?kalView():tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="chat"?chatView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
 function elternCard(u){if(!u.eltern_pflicht)return"";
  return `<div class="card"><h2>Erziehungsberechtigte (unter 18)</h2><p style="margin:0">E-Mail: <b>${esc(u.eltern_email||"–")}</b></p>
  <p style="margin:6px 0 0">Zustimmung: ${u.eltern_ok_am?`<span class="tag ok">erteilt am ${esc(dDE(String(u.eltern_ok_am).slice(0,10)))}</span>`:'<span class="tag rot">ausstehend</span>'}</p>
@@ -1020,6 +1020,103 @@ async function chatSend(){const t=$("#cin");if(!t||!chatKey)return;const text=t.
  if(error){t.value=text;alert("Die Nachricht konnte nicht gesendet werden: "+msg(error));return}
  chatNeu(data);const el=$("#cmsgs");if(el)el.scrollTop=el.scrollHeight;chatGelesen(chatKey)}
 function navBar(t){return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="navTo('${k}')">${l}${k==="chat"?'<i class="nb" id="nbadge" hidden></i>':""}</button>`).join("")}</nav>`}
+/* ---- Labor (Testbereich fuer Entwickler-Konten) und Entwickler-Verwaltung (Support) ---- */
+const isDev=()=>!!(me&&(me.super||me.entwickler));
+let LB={t:"start",geladen:false,lade:false,fehler:"",preise:[],konto:[],nw:[],fz:[],todo:[]},lbS="";
+const eur=n=>Number(n||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const lbV=id=>{const e=document.getElementById(id);return e?e.value.trim():""};
+async function lbLaden(){LB.lade=true;LB.fehler="";
+ const q=await Promise.all([sb.from("lab_preise").select("*").order("name"),sb.from("lab_konto").select("*").order("datum",{ascending:false}),sb.from("lab_nachweis").select("*").order("datum",{ascending:false}),sb.from("lab_fahrzeugfristen").select("*").order("faellig"),sb.from("lab_todo").select("*").order("erstellt",{ascending:false})]);
+ const bad=q.find(x=>x.error);if(bad)LB.fehler=msg(bad.error)+" (Wurde Teil 23 im SQL Editor ausgeführt?)";
+ [LB.preise,LB.konto,LB.nw,LB.fz,LB.todo]=q.map(x=>x.data||[]);LB.lade=false;LB.geladen=true;render()}
+async function lbIns(tbl,obj){LB.fehler="";const {error}=await sb.from(tbl).insert(obj);if(error){LB.fehler=msg(error);render();return false}await lbLaden();return true}
+async function lbDel(tbl,id){if(!confirm("Eintrag löschen?"))return;const {error}=await sb.from(tbl).delete().eq("id",id);if(error){LB.fehler=msg(error);return render()}await lbLaden()}
+async function lbUpd(tbl,id,obj){const {error}=await sb.from(tbl).update(obj).eq("id",id);if(error){LB.fehler=msg(error);return render()}await lbLaden()}
+function lbTab(k){LB.t=k;LB.fehler="";render()}
+const lbSch=()=>P.filter(u=>u.rolle==="schueler");
+function lbSchSel(){const l=lbSch();if(!lbS||!l.some(u=>u.id===lbS))lbS=l[0]?l[0].id:"";
+ return l.length?`<label for="lbs">Fahrschüler</label><select id="lbs" onchange="lbS=this.value;render()">${l.map(u=>`<option value="${u.id}" ${u.id===lbS?"selected":""}>${esc(nm(u))}</option>`).join("")}</select>`:'<p class="mut">Noch keine Fahrschüler vorhanden.</p>'}
+const lbSaldo=id=>LB.konto.filter(x=>x.schueler_id===id).reduce((s,x)=>s+(x.art==="Leistung"?1:-1)*Number(x.betrag),0);
+
+const LB_STAND=[
+ ["Schülerverwaltung und Stammdaten","vorhanden"],["Kalender, Fahrstunden, Theoriekurse","vorhanden"],["Prüfungen eintragen","vorhanden"],["Fahrzeugkalender","vorhanden"],["Chat und Benachrichtigungen","vorhanden"],
+ ["Schülerkonto (Leistungen, Zahlungen, Saldo)","labor"],["Preisliste","labor"],["Ausbildungsnachweis (Sonderfahrten)","labor"],["Fahrzeug-Fristen (HU, Wartung)","labor"],["Einfache Statistik","labor"],["To-Do-Liste","labor"],
+ ["Rechnungen und Rechnungslauf","geplant"],["Mahnwesen","geplant"],["Buchhaltung, Journal, Kontoauszug-Import","geplant"],["Dokumentenmanager und Serienbriefe","geplant"],["Fahrerlaubnisantrag und Formulare","geplant"],
+ ["Prüfungsplaner mit TÜV/DEKRA-Gebühren","geplant"],["Schülergruppen","geplant"],["Weitere Ausbildungen (B196, BKF, ADR)","geplant"],["Arbeitszeit der Fahrlehrer","geplant"],["Rollen und Rechte im Detail","geplant"],["Schnittstellen zu Prüforganisationen","geplant"]];
+
+function laborView(){
+ if(!isDev())return'<div class="card">Kein Zugriff.</div>';
+ if(!LB.geladen){if(!LB.lade)lbLaden();return'<div class="card">Labor lädt …</div>'}
+ const tabs=[["start","Übersicht"],["konto","Schülerkonto"],["preise","Preisliste"],["nw","Ausbildungsnachweis"],["fz","Fahrzeug-Fristen"],["stat","Statistik"],["todo","To-Do"]];
+ const body=LB.t==="konto"?lbKonto():LB.t==="preise"?lbPreise():LB.t==="nw"?lbNachweis():LB.t==="fz"?lbFz():LB.t==="stat"?lbStat():LB.t==="todo"?lbTodo():lbStart();
+ return `<div class="card" style="border-color:#e0a800"><b>🧪 Labor</b> · Testbereich nur für Entwickler-Konten. Bitte nur <b>erfundene Testdaten</b> eintragen, denn das Datenschutzverzeichnis deckt diese Funktionen noch nicht ab.</div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">${tabs.map(([k,l])=>`<button class="s" style="${LB.t===k?"background:var(--blau);color:#fff":""}" onclick="lbTab('${k}')">${l}</button>`).join("")}</div>
+ ${LB.fehler?`<div class="card" role="alert" style="border-color:var(--rot);color:var(--rot)">${esc(LB.fehler)}</div>`:""}${body}`}
+
+function lbStart(){const tg=s=>s==="vorhanden"?'<span class="tag ok">vorhanden</span>':s==="labor"?'<span class="tag on">im Labor</span>':'<span class="tag">geplant</span>';
+ return `<div class="card"><h2>Funktionen einer Fahrschulsoftware</h2><p class="mut" style="margin-top:0">Orientiert an der Modulübersicht von Degener FSO 360°. „Im Labor“ heißt: schon testbar, aber noch nicht für alle freigegeben.</p>
+ <table style="width:100%;border-collapse:collapse">${LB_STAND.map(([n,s])=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(n)}</td><td style="text-align:right;border-bottom:1px solid var(--line)">${tg(s)}</td></tr>`).join("")}</table></div>`}
+
+function lbKonto(){const u=getP(lbS),rows=LB.konto.filter(x=>x.schueler_id===lbS);const s=lbSaldo(lbS);
+ return `<div class="card"><h2>Schülerkonto</h2>${lbSchSel()}
+ ${lbS?`<p style="font-size:1.1rem">Saldo: <b style="color:${s>0?"var(--rot)":"var(--ok)"}">${eur(Math.abs(s))} ${s>0?"offen":s<0?"Guthaben":"ausgeglichen"}</b></p>
+ <div class="grid"><div><label for="ka">Art</label><select id="ka"><option>Leistung</option><option>Zahlung</option></select></div>
+ <div><label for="kp">Aus Preisliste</label><select id="kp" onchange="lbPick()"><option value="">frei eingeben</option>${LB.preise.filter(p=>p.aktiv).map(p=>`<option value="${p.id}">${esc(p.name)} (${eur(p.preis)})</option>`).join("")}</select></div>
+ <div><label for="kt2">Text</label><input id="kt2" maxlength="120"></div>
+ <div><label for="kb">Betrag (€)</label><input id="kb" type="number" step="0.01" min="0.01"></div>
+ <div><label for="kd">Datum</label><input id="kd" type="date" value="${heute()}"></div></div>
+ <button class="p" style="margin-top:10px" onclick="lbKontoAdd()">Buchen</button>`:""}</div>
+ ${lbS?`<div class="card"><h2>Buchungen${u?" von "+esc(nm(u)):""}</h2>${rows.length?`<table style="width:100%;border-collapse:collapse">${rows.map(x=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--line)">${dDE(x.datum)}</td><td style="border-bottom:1px solid var(--line)">${esc(x.text)} <span class="tag ${x.art==="Zahlung"?"ok":""}">${x.art}</span></td><td style="text-align:right;border-bottom:1px solid var(--line)">${x.art==="Zahlung"?"−":""}${eur(x.betrag)}</td><td style="border-bottom:1px solid var(--line)"><button class="s" onclick="lbDel('lab_konto','${x.id}')">×</button></td></tr>`).join("")}</table>`:'<p class="mut">Noch keine Buchungen.</p>'}</div>`:""}`}
+function lbPick(){const p=LB.preise.find(x=>x.id===lbV("kp"));if(!p)return;document.getElementById("kt2").value=p.name;document.getElementById("kb").value=p.preis;document.getElementById("ka").value="Leistung"}
+async function lbKontoAdd(){const b=parseFloat(lbV("kb").replace(",","."));if(!lbS||!lbV("kt2")||!(b>0)){LB.fehler="Bitte Text und einen Betrag über 0 eingeben.";return render()}
+ await lbIns("lab_konto",{schueler_id:lbS,art:lbV("ka"),text:lbV("kt2"),betrag:b,datum:lbV("kd")||heute()})}
+
+function lbPreise(){return `<div class="card"><h2>Preisliste</h2><div class="grid"><div><label for="pn">Leistung</label><input id="pn" maxlength="80" placeholder="z. B. Fahrstunde 45 Min."></div><div><label for="pp">Preis (€)</label><input id="pp" type="number" step="0.01" min="0"></div><div><label for="pe">Einheit</label><input id="pe" value="Stück" maxlength="20"></div></div>
+ <button class="p" style="margin-top:10px" onclick="lbPreisAdd()">Hinzufügen</button></div>
+ <div class="card">${LB.preise.length?`<table style="width:100%;border-collapse:collapse">${LB.preise.map(p=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(p.name)} ${p.aktiv?"":'<span class="tag">inaktiv</span>'}</td><td style="border-bottom:1px solid var(--line)">${eur(p.preis)} / ${esc(p.einheit)}</td><td style="border-bottom:1px solid var(--line);text-align:right"><button class="s" onclick="lbUpd('lab_preise','${p.id}',{aktiv:${!p.aktiv}})">${p.aktiv?"Deaktivieren":"Aktivieren"}</button> <button class="s" onclick="lbDel('lab_preise','${p.id}')">×</button></td></tr>`).join("")}</table>`:'<p class="mut">Noch keine Preise.</p>'}</div>`}
+async function lbPreisAdd(){const p=parseFloat(lbV("pp").replace(",","."));if(!lbV("pn")||!(p>=0)){LB.fehler="Bitte Name und Preis eingeben.";return render()}
+ await lbIns("lab_preise",{name:lbV("pn"),preis:p,einheit:lbV("pe")||"Stück"})}
+
+const LB_SOLL={"Ueberland":5,"Autobahn":4,"Daemmerung/Nacht":3},LB_NAME={"Ueberland":"Überland","Autobahn":"Autobahn","Daemmerung/Nacht":"Dämmerung/Nacht","Uebungsfahrt":"Übungsfahrt","Grundfahraufgabe":"Grundfahraufgabe"};
+function lbNachweis(){const rows=LB.nw.filter(x=>x.schueler_id===lbS);
+ const einh=a=>Math.floor(rows.filter(x=>x.art===a).reduce((s,x)=>s+x.minuten,0)/45);
+ return `<div class="card"><h2>Ausbildungsnachweis</h2>${lbSchSel()}
+ ${lbS?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">${Object.keys(LB_SOLL).map(a=>{const n=einh(a),ok2=n>=LB_SOLL[a];return `<span class="tag ${ok2?"ok":"rot"}">${LB_NAME[a]}: ${n} von ${LB_SOLL[a]}</span>`}).join("")}<span class="tag">Übungsfahrten: ${rows.filter(x=>x.art==="Uebungsfahrt").reduce((s,x)=>s+x.minuten,0)} Min.</span></div>
+ <p class="mut" style="font-size:.85rem;margin:0 0 10px">Sollwerte für Klasse B in 45-Minuten-Einheiten (5 Überland, 4 Autobahn, 3 Dämmerung/Nacht). Bitte vor dem Echtbetrieb gegen die Ausbildungsordnung prüfen; andere Klassen weichen ab.</p>
+ <div class="grid"><div><label for="na">Art</label><select id="na">${Object.keys(LB_NAME).map(a=>`<option value="${a}">${LB_NAME[a]}</option>`).join("")}</select></div><div><label for="nmn">Minuten</label><input id="nmn" type="number" min="1" max="300" value="45"></div><div><label for="nd">Datum</label><input id="nd" type="date" value="${heute()}"></div><div><label for="nf">Fahrlehrer</label><input id="nf" maxlength="60"></div><div><label for="nn">Notiz</label><input id="nn" maxlength="300"></div></div>
+ <button class="p" style="margin-top:10px" onclick="lbNwAdd()">Eintragen</button>`:""}</div>
+ ${lbS?`<div class="card">${rows.length?`<table style="width:100%;border-collapse:collapse">${rows.map(x=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--line)">${dDE(x.datum)}</td><td style="border-bottom:1px solid var(--line)">${LB_NAME[x.art]||esc(x.art)}, ${x.minuten} Min.${x.fahrlehrer?" · "+esc(x.fahrlehrer):""}${x.notiz?`<br><span class="mut">${esc(x.notiz)}</span>`:""}</td><td style="border-bottom:1px solid var(--line)"><button class="s" onclick="lbDel('lab_nachweis','${x.id}')">×</button></td></tr>`).join("")}</table>`:'<p class="mut">Noch keine Einträge.</p>'}</div>`:""}`}
+async function lbNwAdd(){const m=parseInt(lbV("nmn"),10);if(!lbS||!(m>0)){LB.fehler="Bitte Minuten angeben.";return render()}
+ await lbIns("lab_nachweis",{schueler_id:lbS,art:lbV("na"),minuten:m,datum:lbV("nd")||heute(),fahrlehrer:lbV("nf")||null,notiz:lbV("nn")||null})}
+
+function lbFz(){const tage=d=>Math.round((new Date(d+"T12:00")-new Date(heute()+"T12:00"))/864e5);
+ return `<div class="card"><h2>Fahrzeug-Fristen</h2><div class="grid"><div><label for="fa">Fahrzeug</label><input id="fa" list="fzl" maxlength="60"><datalist id="fzl">${(A||[]).map(a=>`<option value="${esc(a.name)}">`).join("")}</datalist></div>
+ <div><label for="fb">Art</label><select id="fb"><option value="HU/TUEV">HU/TÜV</option><option>Wartung</option><option>Versicherung</option><option>Sonstiges</option></select></div><div><label for="fd">Fällig am</label><input id="fd" type="date"></div><div><label for="fn">Notiz</label><input id="fn" maxlength="200"></div></div>
+ <button class="p" style="margin-top:10px" onclick="lbFzAdd()">Hinzufügen</button></div>
+ <div class="card">${LB.fz.length?`<table style="width:100%;border-collapse:collapse">${LB.fz.map(x=>{const t=tage(x.faellig),c=x.erledigt?"ok":t<0?"rot":t<=30?"":"";return `<tr><td style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(x.fahrzeug)}<br><span class="mut">${x.art==="HU/TUEV"?"HU/TÜV":esc(x.art)}${x.notiz?" · "+esc(x.notiz):""}</span></td><td style="border-bottom:1px solid var(--line)">${dDE(x.faellig)}<br>${x.erledigt?'<span class="tag ok">erledigt</span>':t<0?`<span class="tag rot">${-t} Tage überfällig</span>`:t<=30?`<span class="tag on">in ${t} Tagen</span>`:`<span class="tag">in ${t} Tagen</span>`}</td><td style="border-bottom:1px solid var(--line);text-align:right"><button class="s" onclick="lbUpd('lab_fahrzeugfristen','${x.id}',{erledigt:${!x.erledigt}})">${x.erledigt?"Zurück":"Erledigt"}</button> <button class="s" onclick="lbDel('lab_fahrzeugfristen','${x.id}')">×</button></td></tr>`}).join("")}</table>`:'<p class="mut">Noch keine Fristen.</p>'}</div>`}
+async function lbFzAdd(){if(!lbV("fa")||!lbV("fd")){LB.fehler="Bitte Fahrzeug und Datum angeben.";return render()}
+ await lbIns("lab_fahrzeugfristen",{fahrzeug:lbV("fa"),art:lbV("fb"),faellig:lbV("fd"),notiz:lbV("fn")||null})}
+
+function lbStat(){const m=heute().slice(0,7),sch=lbSch();
+ const offen=sch.map(u=>lbSaldo(u.id)).filter(x=>x>0).reduce((a,b)=>a+b,0);
+ const mon=a=>LB.konto.filter(x=>x.art===a&&String(x.datum).slice(0,7)===m).reduce((s,x)=>s+Number(x.betrag),0);
+ const kommend=PR.filter(x=>x.datum>=heute()).length;
+ const k=(z,t)=>`<div class="card" style="margin:0;text-align:center"><div style="font-size:1.6rem;font-weight:700">${z}</div><div class="mut" style="font-size:.88rem">${t}</div></div>`;
+ return `<div class="card"><h2>Statistik</h2><div class="grid" style="gap:10px">${k(sch.length,"Fahrschüler")}${k(kommend,"kommende Prüfungen")}${k(eur(offen),"offene Posten")}${k(eur(mon("Leistung")),"Leistungen diesen Monat")}${k(eur(mon("Zahlung")),"Zahlungen diesen Monat")}${k(LB.fz.filter(x=>!x.erledigt&&x.faellig<heute()).length,"überfällige Fahrzeug-Fristen")}</div>
+ <p class="mut" style="font-size:.85rem">Prüfungsquoten und Fahrzeugauslastung folgen, sobald genug Daten vorliegen.</p></div>`}
+
+function lbTodo(){return `<div class="card"><h2>To-Do</h2><div class="grid"><div><label for="tt">Aufgabe</label><input id="tt" maxlength="200"></div><div><label for="tf">Fällig am (optional)</label><input id="tf" type="date"></div></div><button class="p" style="margin-top:10px" onclick="lbTodoAdd()">Hinzufügen</button></div>
+ <div class="card">${LB.todo.length?`<table style="width:100%;border-collapse:collapse">${[...LB.todo].sort((a,b)=>a.erledigt-b.erledigt).map(x=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--line);${x.erledigt?"text-decoration:line-through;color:var(--mut)":""}">${esc(x.text)}${x.faellig?` <span class="mut">(${dDE(x.faellig)})</span>`:""}</td><td style="text-align:right;border-bottom:1px solid var(--line)"><button class="s" onclick="lbUpd('lab_todo','${x.id}',{erledigt:${!x.erledigt}})">${x.erledigt?"Zurück":"Erledigt"}</button> <button class="s" onclick="lbDel('lab_todo','${x.id}')">×</button></td></tr>`).join("")}</table>`:'<p class="mut">Nichts zu tun.</p>'}</div>`}
+async function lbTodoAdd(){if(!lbV("tt")){LB.fehler="Bitte eine Aufgabe eingeben.";return render()}await lbIns("lab_todo",{text:lbV("tt"),faellig:lbV("tf")||null})}
+
+/* Support-Konto: Entwickler-Haken fuer Fahrschul-Konten */
+async function entwSet(id,an){err="";const {error}=await sb.rpc("entwickler_setzen",{uid:id,an});if(error)err=msg(error);else await laden();render()}
+function entwView(){if(!me.super)return'<div class="card">Kein Zugriff.</div>';
+ const l=P.filter(u=>u.id!==me.id&&(u.rolle==="haupt"||u.rolle==="unter"));
+ return `<div class="card"><h2>Entwickler-Konten</h2><p class="mut" style="margin-top:0">Konten mit Haken sehen den Reiter „Labor“ mit den Testfunktionen. Für alle anderen bleiben diese Funktionen unsichtbar. Neue Konten legst du wie gewohnt unter „Mitarbeiter“ oder als Zweigstelle an und setzt hier danach den Haken.</p>
+ ${err?`<p style="color:var(--rot)" role="alert">${esc(err)}</p>`:""}
+ ${l.length?`<table style="width:100%;border-collapse:collapse">${l.map(u=>`<tr><td style="padding:8px 0;border-bottom:1px solid var(--line)">${esc(nm(u))||"–"}<br><span class="mut">${esc(u.email||u.benutzername||"")} · ${u.rolle==="haupt"?"Hauptaccount":"Zweigstelle"}</span></td><td style="text-align:right;border-bottom:1px solid var(--line)">${u.entwickler?'<span class="tag on">Entwickler</span> ':""}<button class="s" onclick="entwSet('${u.id}',${!u.entwickler})">${u.entwickler?"Entfernen":"Zum Entwickler machen"}</button></td></tr>`).join("")}</table>`:'<p class="mut">Keine Fahrschul-Konten vorhanden.</p>'}</div>`}
+
 function navTo(k){tab=k;selS=null;selMS=null;editS=false;err="";ok="";kok="";kerr="";zerr="";hinweis="";neu=null;if(k==="chat")chatOeffnen();else render()}
 
 function render(){
