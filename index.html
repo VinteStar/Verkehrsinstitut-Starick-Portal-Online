@@ -1022,13 +1022,13 @@ async function chatSend(){const t=$("#cin");if(!t||!chatKey)return;const text=t.
 function navBar(t){return `<nav>${t.map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="navTo('${k}')">${l}${k==="chat"?'<i class="nb" id="nbadge" hidden></i>':""}</button>`).join("")}</nav>`}
 /* ---- Labor (Testbereich fuer Entwickler-Konten) und Entwickler-Verwaltung (Support) ---- */
 const isDev=()=>!!(me&&(me.super||me.entwickler));
-let LB={t:"start",geladen:false,lade:false,fehler:"",preise:[],konto:[],nw:[],fz:[],todo:[]},lbS="";
+let LB={t:"start",geladen:false,lade:false,fehler:"",preise:[],konto:[],nw:[],fz:[],todo:[],rech:[],mahn:[]},lbS="";
 const eur=n=>Number(n||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 const lbV=id=>{const e=document.getElementById(id);return e?e.value.trim():""};
 async function lbLaden(){LB.lade=true;LB.fehler="";
- const q=await Promise.all([sb.from("lab_preise").select("*").order("name"),sb.from("lab_konto").select("*").order("datum",{ascending:false}),sb.from("lab_nachweis").select("*").order("datum",{ascending:false}),sb.from("lab_fahrzeugfristen").select("*").order("faellig"),sb.from("lab_todo").select("*").order("erstellt",{ascending:false})]);
+ const q=await Promise.all([sb.from("lab_preise").select("*").order("name"),sb.from("lab_konto").select("*").order("datum",{ascending:false}),sb.from("lab_nachweis").select("*").order("datum",{ascending:false}),sb.from("lab_fahrzeugfristen").select("*").order("faellig"),sb.from("lab_todo").select("*").order("erstellt",{ascending:false}),sb.from("lab_rechnungen").select("*").order("nummer",{ascending:false}),sb.from("lab_mahnungen").select("*").order("stufe")]);
  const bad=q.find(x=>x.error);if(bad)LB.fehler=msg(bad.error)+" (Wurde Teil 23 im SQL Editor ausgeführt?)";
- [LB.preise,LB.konto,LB.nw,LB.fz,LB.todo]=q.map(x=>x.data||[]);LB.lade=false;LB.geladen=true;render()}
+ [LB.preise,LB.konto,LB.nw,LB.fz,LB.todo,LB.rech,LB.mahn]=q.map(x=>x.data||[]);LB.lade=false;LB.geladen=true;render()}
 async function lbIns(tbl,obj){LB.fehler="";const {error}=await sb.from(tbl).insert(obj);if(error){LB.fehler=msg(error);render();return false}await lbLaden();return true}
 async function lbDel(tbl,id){if(!confirm("Eintrag löschen?"))return;const {error}=await sb.from(tbl).delete().eq("id",id);if(error){LB.fehler=msg(error);return render()}await lbLaden()}
 async function lbUpd(tbl,id,obj){const {error}=await sb.from(tbl).update(obj).eq("id",id);if(error){LB.fehler=msg(error);return render()}await lbLaden()}
@@ -1041,14 +1041,15 @@ const lbSaldo=id=>LB.konto.filter(x=>x.schueler_id===id).reduce((s,x)=>s+(x.art=
 const LB_STAND=[
  ["Schülerverwaltung und Stammdaten","vorhanden"],["Kalender, Fahrstunden, Theoriekurse","vorhanden"],["Prüfungen eintragen","vorhanden"],["Fahrzeugkalender","vorhanden"],["Chat und Benachrichtigungen","vorhanden"],
  ["Schülerkonto (Leistungen, Zahlungen, Saldo)","labor"],["Preisliste","labor"],["Ausbildungsnachweis (Sonderfahrten)","labor"],["Fahrzeug-Fristen (HU, Wartung)","labor"],["Einfache Statistik","labor"],["To-Do-Liste","labor"],
- ["Rechnungen und Rechnungslauf","geplant"],["Mahnwesen","geplant"],["Buchhaltung, Journal, Kontoauszug-Import","geplant"],["Dokumentenmanager und Serienbriefe","geplant"],["Fahrerlaubnisantrag und Formulare","geplant"],
+ ["Rechnungen und Rechnungslauf","labor"],["Mahnwesen","labor"],["Buchhaltung, Journal, Kontoauszug-Import","geplant"],["Dokumentenmanager und Serienbriefe","geplant"],["Fahrerlaubnisantrag und Formulare","geplant"],
  ["Prüfungsplaner mit TÜV/DEKRA-Gebühren","geplant"],["Schülergruppen","geplant"],["Weitere Ausbildungen (B196, BKF, ADR)","geplant"],["Arbeitszeit der Fahrlehrer","geplant"],["Rollen und Rechte im Detail","geplant"],["Schnittstellen zu Prüforganisationen","geplant"]];
 
 function laborView(){
  if(!isDev())return'<div class="card">Kein Zugriff.</div>';
  if(!LB.geladen){if(!LB.lade)lbLaden();return'<div class="card">Labor lädt …</div>'}
- const tabs=[["start","Übersicht"],["konto","Schülerkonto"],["preise","Preisliste"],["nw","Ausbildungsnachweis"],["fz","Fahrzeug-Fristen"],["stat","Statistik"],["todo","To-Do"]];
- const body=LB.t==="konto"?lbKonto():LB.t==="preise"?lbPreise():LB.t==="nw"?lbNachweis():LB.t==="fz"?lbFz():LB.t==="stat"?lbStat():LB.t==="todo"?lbTodo():lbStart();
+ const tabs=[["start","Übersicht"],["konto","Schülerkonto"],["rech","Rechnungen"],["mahn","Mahnwesen"],["preise","Preisliste"],["nw","Ausbildungsnachweis"],["fz","Fahrzeug-Fristen"],["stat","Statistik"],["todo","To-Do"]];
+ lbSchSel();
+ const body=LB.t==="konto"?lbKonto():LB.t==="rech"?lbRech():LB.t==="mahn"?lbMahn():LB.t==="preise"?lbPreise():LB.t==="nw"?lbNachweis():LB.t==="fz"?lbFz():LB.t==="stat"?lbStat():LB.t==="todo"?lbTodo():lbStart();
  return `<div class="card" style="border-color:#e0a800"><b>🧪 Labor</b> · Testbereich nur für Entwickler-Konten. Bitte nur <b>erfundene Testdaten</b> eintragen, denn das Datenschutzverzeichnis deckt diese Funktionen noch nicht ab.</div>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">${tabs.map(([k,l])=>`<button class="s" style="${LB.t===k?"background:var(--blau);color:#fff":""}" onclick="lbTab('${k}')">${l}</button>`).join("")}</div>
  ${LB.fehler?`<div class="card" role="alert" style="border-color:var(--rot);color:var(--rot)">${esc(LB.fehler)}</div>`:""}${body}`}
@@ -1066,7 +1067,7 @@ function lbKonto(){const u=getP(lbS),rows=LB.konto.filter(x=>x.schueler_id===lbS
  <div><label for="kb">Betrag (€)</label><input id="kb" type="number" step="0.01" min="0.01"></div>
  <div><label for="kd">Datum</label><input id="kd" type="date" value="${heute()}"></div></div>
  <button class="p" style="margin-top:10px" onclick="lbKontoAdd()">Buchen</button>`:""}</div>
- ${lbS?`<div class="card"><h2>Buchungen${u?" von "+esc(nm(u)):""}</h2>${rows.length?`<table style="width:100%;border-collapse:collapse">${rows.map(x=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--line)">${dDE(x.datum)}</td><td style="border-bottom:1px solid var(--line)">${esc(x.text)} <span class="tag ${x.art==="Zahlung"?"ok":""}">${x.art}</span></td><td style="text-align:right;border-bottom:1px solid var(--line)">${x.art==="Zahlung"?"−":""}${eur(x.betrag)}</td><td style="border-bottom:1px solid var(--line)"><button class="s" onclick="lbDel('lab_konto','${x.id}')">×</button></td></tr>`).join("")}</table>`:'<p class="mut">Noch keine Buchungen.</p>'}</div>`:""}`}
+ ${lbS?`<div class="card"><h2>Buchungen${u?" von "+esc(nm(u)):""}</h2>${rows.length?`<table style="width:100%;border-collapse:collapse">${rows.map(x=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--line)">${dDE(x.datum)}</td><td style="border-bottom:1px solid var(--line)">${esc(x.text)} <span class="tag ${x.art==="Zahlung"?"ok":""}">${x.art}</span></td><td style="text-align:right;border-bottom:1px solid var(--line)">${x.art==="Zahlung"?"−":""}${eur(x.betrag)}</td><td style="border-bottom:1px solid var(--line)">${x.rechnung_id?'<span class="tag" title="bereits abgerechnet">Rechnung</span>':`<button class="s" onclick="lbDel('lab_konto','${x.id}')">×</button>`}</td></tr>`).join("")}</table>`:'<p class="mut">Noch keine Buchungen.</p>'}</div>`:""}`}
 function lbPick(){const p=LB.preise.find(x=>x.id===lbV("kp"));if(!p)return;document.getElementById("kt2").value=p.name;document.getElementById("kb").value=p.preis;document.getElementById("ka").value="Leistung"}
 async function lbKontoAdd(){const b=parseFloat(lbV("kb").replace(",","."));if(!lbS||!lbV("kt2")||!(b>0)){LB.fehler="Bitte Text und einen Betrag über 0 eingeben.";return render()}
  await lbIns("lab_konto",{schueler_id:lbS,art:lbV("ka"),text:lbV("kt2"),betrag:b,datum:lbV("kd")||heute()})}
@@ -1108,6 +1109,65 @@ function lbStat(){const m=heute().slice(0,7),sch=lbSch();
 function lbTodo(){return `<div class="card"><h2>To-Do</h2><div class="grid"><div><label for="tt">Aufgabe</label><input id="tt" maxlength="200"></div><div><label for="tf">Fällig am (optional)</label><input id="tf" type="date"></div></div><button class="p" style="margin-top:10px" onclick="lbTodoAdd()">Hinzufügen</button></div>
  <div class="card">${LB.todo.length?`<table style="width:100%;border-collapse:collapse">${[...LB.todo].sort((a,b)=>a.erledigt-b.erledigt).map(x=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--line);${x.erledigt?"text-decoration:line-through;color:var(--mut)":""}">${esc(x.text)}${x.faellig?` <span class="mut">(${dDE(x.faellig)})</span>`:""}</td><td style="text-align:right;border-bottom:1px solid var(--line)"><button class="s" onclick="lbUpd('lab_todo','${x.id}',{erledigt:${!x.erledigt}})">${x.erledigt?"Zurück":"Erledigt"}</button> <button class="s" onclick="lbDel('lab_todo','${x.id}')">×</button></td></tr>`).join("")}</table>`:'<p class="mut">Nichts zu tun.</p>'}</div>`}
 async function lbTodoAdd(){if(!lbV("tt")){LB.fehler="Bitte eine Aufgabe eingeben.";return render()}await lbIns("lab_todo",{text:lbV("tt"),faellig:lbV("tf")||null})}
+
+/* ---- Labor: Rechnungen, Rechnungslauf, Mahnwesen ---- */
+// Diese Angaben bitte vor dem Echtbetrieb ausfuellen und mit dem Steuerberater abstimmen.
+const LB_CFG={bank:"",iban:"",steuerHinweis:"",tageZiel:14};
+const lbPlatz=t=>`<mark style="background:#fff3bf">[${esc(t)}]</mark>`;
+const lbRName=r=>{const u=getP(r.schueler_id);return u?nm(u):"Fahrschüler"};
+const lbRPos=id=>LB.konto.filter(x=>x.rechnung_id===id).sort((a,b)=>String(a.datum).localeCompare(String(b.datum)));
+const lbOffenL=()=>LB.konto.filter(x=>x.art==="Leistung"&&!x.rechnung_id);
+const lbFaellig=r=>r.status==="offen"&&r.faellig<heute();
+const lbStufe=id=>LB.mahn.filter(m=>m.rechnung_id===id).reduce((s,m)=>Math.max(s,m.stufe),0);
+const lbTag=s=>s==="bezahlt"?'<span class="tag ok">bezahlt</span>':s==="storniert"?'<span class="tag">storniert</span>':'<span class="tag on">offen</span>';
+
+function lbRech(){const off=lbOffenL(),mine=off.filter(x=>x.schueler_id===lbS),sum=a=>a.reduce((s,x)=>s+Number(x.betrag),0);
+ const proS={};off.forEach(x=>proS[x.schueler_id]=(proS[x.schueler_id]||0)+1);const nLauf=Object.keys(proS).length;
+ return `<div class="card"><h2>Rechnung erstellen</h2>${lbSchSel()}
+ ${lbS?`<p style="margin:8px 0">Noch nicht abgerechnet: <b>${mine.length}</b> Leistung(en), zusammen <b>${eur(sum(mine))}</b></p>
+ <label for="ra">Anschrift des Rechnungsempfängers (Straße, PLZ, Ort)</label><textarea id="ra" rows="2" maxlength="300" placeholder="Pflichtangabe auf der Rechnung"></textarea>
+ <label for="rt">Zahlungsziel (Tage)</label><input id="rt" type="number" min="0" max="90" value="${LB_CFG.tageZiel}">
+ <button class="p" ${mine.length?"":"disabled"} onclick="lbRechNeu()">Rechnung erstellen</button>`:""}
+ <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+ <h3 style="margin:0 0 6px">Rechnungslauf</h3><p class="mut" style="margin:0 0 8px;font-size:.9rem">Erstellt für alle Fahrschüler mit nicht abgerechneten Leistungen je eine Rechnung. Aktuell: ${nLauf} Fahrschüler.</p>
+ <button class="s" ${nLauf?"":"disabled"} onclick="lbLauf()">Rechnungslauf starten</button></div>
+ <div class="card"><h2>Rechnungen</h2>${LB.rech.length?`<table style="width:100%;border-collapse:collapse">${LB.rech.map(r=>`<tr><td style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(r.nummer)}</b> ${lbTag(r.status)}<br><span class="mut">${esc(lbRName(r))} · ${dDE(r.datum)} · fällig ${dDE(r.faellig)}${lbFaellig(r)?' <span class="tag rot">überfällig</span>':""}</span>${r.anschrift?"":`<br><span class="mut" style="color:var(--rot)">Anschrift fehlt</span>`}</td><td style="text-align:right;border-bottom:1px solid var(--line);white-space:nowrap">${eur(r.summe)}<br>
+ <button class="s" onclick="lbDruck('${r.id}')">Drucken</button>${r.status==="offen"?` <button class="s" onclick="lbAnschrift('${r.id}')">Anschrift</button> <button class="s" onclick="lbRpc('lab_rechnung_bezahlt',{rid:'${r.id}'})">Bezahlt</button> <button class="s" onclick="lbStorno('${r.id}')">Storno</button>`:""}</td></tr>`).join("")}</table>`:'<p class="mut">Noch keine Rechnungen.</p>'}</div>`}
+
+async function lbRpc(fn,args,ohneLaden){LB.fehler="";const {data,error}=await sb.rpc(fn,args);if(error){LB.fehler=msg(error);render();return null}if(!ohneLaden)await lbLaden();return data===null?true:data}
+async function lbRechNeu(){if(!lbS)return;await lbRpc("lab_rechnung_erstellen",{sid:lbS,anschrift:lbV("ra"),tage:parseInt(lbV("rt"),10)||0})}
+async function lbLauf(){const ids=[...new Set(lbOffenL().map(x=>x.schueler_id))];if(!ids.length)return;
+ if(!confirm("Für "+ids.length+" Fahrschüler je eine Rechnung erstellen? Die Anschrift trägst du danach bei jeder Rechnung nach."))return;
+ for(const id of ids){const r=await lbRpc("lab_rechnung_erstellen",{sid:id,anschrift:"",tage:LB_CFG.tageZiel},true);if(r===null)return}
+ await lbLaden()}
+async function lbStorno(id){if(!confirm("Rechnung stornieren? Die Rechnungsnummer bleibt erhalten, die Leistungen werden wieder frei."))return;await lbRpc("lab_rechnung_storno",{rid:id})}
+async function lbAnschrift(id){const r=LB.rech.find(x=>x.id===id);const a=prompt("Anschrift des Empfängers",r&&r.anschrift||"");if(a===null)return;await lbUpd("lab_rechnungen",id,{anschrift:a.trim()||null})}
+
+function lbSeite(titel,inh){return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(titel)}</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:720px;margin:30px auto;padding:0 20px;color:#111}h1{font-size:1.3rem;margin:24px 0 6px}table{width:100%;border-collapse:collapse;margin:14px 0}td,th{padding:6px 4px;border-bottom:1px solid #ccc;text-align:left}td.r,th.r{text-align:right}.abs{font-size:.8rem;color:#555;border-bottom:1px solid #999;display:inline-block;margin-bottom:14px}.kopf{display:flex;justify-content:space-between;gap:20px}mark{background:#fff3bf}@media print{mark{background:none}}</style></head><body>${inh}</body></html>`}
+function lbKopf(){return `<div class="kopf"><div><b>${esc(RECHT.name)}</b><br>${esc(RECHT.strasse)}<br>${esc(RECHT.ort)}</div><div style="text-align:right">Tel. ${esc(RECHT.tel)}<br>${esc(RECHT.mail)}<br>USt-IdNr. ${esc(RECHT.ustid)}</div></div>`}
+function lbFenster(html,titel){const w=window.open("","_blank");if(!w){LB.fehler="Das Druckfenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.";return render()}w.document.write(lbSeite(titel,html));w.document.close();w.focus();setTimeout(()=>{try{w.print()}catch(e){}},300)}
+function lbDruck(id){const r=LB.rech.find(x=>x.id===id);if(!r)return;const pos=lbRPos(id);
+ const html=`${lbKopf()}<div class="abs">${esc(RECHT.name)} · ${esc(RECHT.strasse)} · ${esc(RECHT.ort)}</div><div>${esc(lbRName(r))}<br>${r.anschrift?esc(r.anschrift).replace(/\n/g,"<br>"):lbPlatz("Anschrift des Empfängers fehlt")}</div>
+ <h1>Rechnung ${esc(r.nummer)}</h1>${r.status==="storniert"?'<p><b>STORNIERT</b></p>':""}<p>Rechnungsdatum: ${dDE(r.datum)}<br>Leistungszeitraum: ${pos.length?dDE(pos[0].datum)+" bis "+dDE(pos[pos.length-1].datum):"–"}</p>
+ <table><tr><th>Datum</th><th>Leistung</th><th class="r">Betrag</th></tr>${pos.map(x=>`<tr><td>${dDE(x.datum)}</td><td>${esc(x.text)}</td><td class="r">${eur(x.betrag)}</td></tr>`).join("")}<tr><th colspan="2" class="r">Gesamtbetrag</th><th class="r">${eur(r.summe)}</th></tr></table>
+ <p>${LB_CFG.steuerHinweis?esc(LB_CFG.steuerHinweis):lbPlatz("Steuerlicher Hinweis bzw. Umsatzsteuer: bitte mit dem Steuerberater festlegen")}</p>
+ <p>Bitte überweisen Sie den Betrag bis zum <b>${dDE(r.faellig)}</b> unter Angabe der Rechnungsnummer.<br>${LB_CFG.iban?`${esc(LB_CFG.bank)} · IBAN ${esc(LB_CFG.iban)}`:lbPlatz("Bankverbindung ergänzen")}</p>
+ <p style="color:#555;font-size:.85rem">Testbeleg aus dem Labor, nicht für den Echtbetrieb.</p>`;lbFenster(html,"Rechnung "+r.nummer)}
+
+function lbMahn(){const f=LB.rech.filter(lbFaellig);
+ return `<div class="card"><h2>Mahnwesen</h2><p class="mut" style="margin-top:0">Überfällige offene Rechnungen. Stufe 1 ist eine Zahlungserinnerung, danach Mahnung und letzte Mahnung. Mahngebühren sind rechtlich begrenzt, bitte den Betrag selbst prüfen.</p>
+ <div class="grid"><div><label for="mg">Mahngebühr (€)</label><input id="mg" type="number" min="0" step="0.01" value="0"></div><div><label for="mf">Frist (Tage)</label><input id="mf" type="number" min="1" max="30" value="7"></div></div></div>
+ <div class="card">${f.length?`<table style="width:100%;border-collapse:collapse">${f.map(r=>{const s=lbStufe(r.id),m=LB.mahn.filter(x=>x.rechnung_id===r.id).sort((a,b)=>a.stufe-b.stufe);
+ return `<tr><td style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(r.nummer)}</b> · ${esc(lbRName(r))}<br><span class="mut">fällig seit ${dDE(r.faellig)} · ${eur(r.summe)}</span><br>${s?m.map(x=>`<button class="s" onclick="lbMahnDruck('${x.id}')">${["","Erinnerung","Mahnung","Letzte Mahnung"][x.stufe]} drucken</button>`).join(" "):'<span class="tag">noch nicht gemahnt</span>'}</td><td style="text-align:right;border-bottom:1px solid var(--line)"><button class="s" ${s>=3?"disabled":""} onclick="lbMahnNeu('${r.id}')">${s>=3?"Höchststufe":["Erinnerung","Mahnung","Letzte Mahnung"][s]+" erstellen"}</button></td></tr>`}).join("")}</table>`:'<p class="mut">Keine überfälligen Rechnungen.</p>'}</div>`}
+async function lbMahnNeu(id){const g=parseFloat(lbV("mg").replace(",","."))||0,t=parseInt(lbV("mf"),10)||7;await lbRpc("lab_mahnung_erstellen",{rid:id,gebuehr:g,frist_tage:t})}
+function lbMahnDruck(mid){const m=LB.mahn.find(x=>x.id===mid);if(!m)return;const r=LB.rech.find(x=>x.id===m.rechnung_id);if(!r)return;
+ const titel=["","Zahlungserinnerung","Mahnung","Letzte Mahnung"][m.stufe],gesamt=Number(r.summe)+Number(m.gebuehr);
+ const html=`${lbKopf()}<div class="abs">${esc(RECHT.name)} · ${esc(RECHT.strasse)} · ${esc(RECHT.ort)}</div><div>${esc(lbRName(r))}<br>${r.anschrift?esc(r.anschrift).replace(/\n/g,"<br>"):lbPlatz("Anschrift des Empfängers fehlt")}</div>
+ <h1>${titel} zur Rechnung ${esc(r.nummer)}</h1><p>Datum: ${dDE(m.datum)}</p>
+ <p>${m.stufe===1?"Zu unserer Rechnung konnten wir bisher keinen Zahlungseingang feststellen. Möglicherweise hat sich Ihre Zahlung mit diesem Schreiben überschnitten.":"Trotz unserer früheren Schreiben konnten wir keinen Zahlungseingang zur genannten Rechnung feststellen."}</p>
+ <table><tr><td>Rechnung ${esc(r.nummer)} vom ${dDE(r.datum)}, fällig am ${dDE(r.faellig)}</td><td class="r">${eur(r.summe)}</td></tr>${Number(m.gebuehr)>0?`<tr><td>Mahngebühr</td><td class="r">${eur(m.gebuehr)}</td></tr>`:""}<tr><th>Zu zahlen</th><th class="r">${eur(gesamt)}</th></tr></table>
+ <p>Bitte überweisen Sie den Betrag bis zum <b>${dDE(m.frist)}</b>.<br>${LB_CFG.iban?`${esc(LB_CFG.bank)} · IBAN ${esc(LB_CFG.iban)}`:lbPlatz("Bankverbindung ergänzen")}</p>
+ <p style="color:#555;font-size:.85rem">Testbeleg aus dem Labor. Textvorlage vor dem Echtbetrieb rechtlich prüfen lassen.</p>`;lbFenster(html,titel+" "+r.nummer)}
 
 /* Support-Konto: Entwickler-Haken fuer Fahrschul-Konten */
 async function entwSet(id,an){err="";const {error}=await sb.rpc("entwickler_setzen",{uid:id,an});if(error)err=msg(error);else await laden();render()}
