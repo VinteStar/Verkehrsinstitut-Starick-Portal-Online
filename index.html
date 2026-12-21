@@ -409,25 +409,25 @@ async function laden(){
   if(me.rolle==="mitarbeiter"){const ms=await sb.rpc("meine_schueler");MS=ms.error?[]:(ms.data||[])}
   const m=getP(me.id);if(m)me=norm(m);
   if(!isSchule(me)){const pr=await sb.from("profiles").select("*").eq("id",me.id).single();if(pr.data)me=norm(pr.data)}
-  if(me.rolle==="haupt")await ladeCodes();
+  if(me.rolle==="haupt")await ladeCodes();else if(isTeam(me))await ladeCodes(true);
   if(!chatOK&&!chatErr)await ladeChat();
   render();pushPruefen()}
 const neuCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,"0")).join("");
-async function ladeCodes(){qrErr="";const c=await sb.from("anmeldecodes").select("*");if(c.error){qrErr=c.error.message;return}
+async function ladeCodes(nurLesen){qrErr="";const c=await sb.from("anmeldecodes").select("*");if(c.error){qrErr=c.error.message;return}
   CODES={};(c.data||[]).forEach(x=>CODES[x.klasse]=x.code);
   const fehlt=KLASSEN.filter(k=>!CODES[k]);
-  if(fehlt.length){const rows=fehlt.map(k=>({klasse:k,code:neuCode()}));const u=await sb.from("anmeldecodes").upsert(rows);if(u.error)qrErr=u.error.message;else rows.forEach(x=>CODES[x.klasse]=x.code)}}
+  if(fehlt.length&&!nurLesen){const rows=fehlt.map(k=>({klasse:k,code:neuCode()}));const u=await sb.from("anmeldecodes").upsert(rows);if(u.error)qrErr=u.error.message;else rows.forEach(x=>CODES[x.klasse]=x.code)}}
 const qrUrl=k=>location.origin+location.pathname+"?k="+k+"&c="+CODES[k];
 function qrSvg(t){if(typeof qrcode==="undefined")return"";const q=qrcode(0,"M");q.addData(t);q.make();const n=q.getModuleCount(),m=4;let p="";
   for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p+=`M${x+m},${y+m}h1v1h-1z`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges" role="img" aria-label="QR-Code"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#000"/></svg>`}
 function qrCard(){
  if(qrErr)return `<div class="card"><h2>Anmelde-QR-Codes</h2><p class="err" role="alert">Die Codes konnten nicht geladen werden (${esc(qrErr)}). Wurde SQL-Teil 10 ausgeführt?</p></div>`;
- return `<div class="card"><h2>Anmelde-QR-Codes</h2><p class="mut" style="margin-top:0">Für jede Führerscheinklasse gibt es einen QR-Code. Fahrschüler können sich nur damit registrieren, die Klasse wird automatisch gesetzt. Drucke den Code aus und lege ihn in der Fahrschule aus.</p>
- <div class="qrgrid">${KLASSEN.filter(k=>CODES[k]).map(k=>`<div class="qrbox">${qrSvg(qrUrl(k))||'<p class="mut" style="font-size:.8rem;word-break:break-all">QR-Bibliothek nicht geladen. Link:<br>'+esc(qrUrl(k))+"</p>"}<b>Klasse ${esc(k)}</b><div class="row" style="justify-content:center;gap:6px"><button class="s" onclick="qrDruck('${k}')">Drucken</button><button class="s" onclick="qrNeu('${k}')">Neuer Code</button></div></div>`).join("")}</div>
+ return `<div class="card"><h2>Anmelde-QR-Codes</h2><p class="mut" style="margin-top:0">Für jede Führerscheinklasse gibt es einen QR-Code. Fahrschüler können sich nur damit registrieren, die Klasse wird automatisch gesetzt. Drucke den Code aus und lege ihn in der Fahrschule aus.</p>${KLASSEN.some(k=>CODES[k])?"":`<p class="mut">Es gibt noch keine Codes. Die Hauptstelle erzeugt sie, sobald sie sich einmal anmeldet.</p>`}
+ <div class="qrgrid">${KLASSEN.filter(k=>CODES[k]).map(k=>`<div class="qrbox">${qrSvg(qrUrl(k))||'<p class="mut" style="font-size:.8rem;word-break:break-all">QR-Bibliothek nicht geladen. Link:<br>'+esc(qrUrl(k))+"</p>"}<b>Klasse ${esc(k)}</b><div class="row" style="justify-content:center;gap:6px"><button class="s" onclick="qrDruck('${k}')">Drucken</button>${me.rolle==="haupt"?`<button class="s" onclick="qrNeu('${k}')">Neuer Code</button>`:""}</div></div>`).join("")}</div>
  <button class="p" onclick="qrDruck()">Alle ausdrucken</button>
- <p class="mut" style="font-size:.88rem;margin-bottom:0">„Neuer Code“ macht den bisherigen QR-Code ungültig, zum Beispiel falls er in falsche Hände geraten ist. Bereits registrierte Fahrschüler sind nicht betroffen.</p></div>`}
-async function qrNeu(k){if(!confirm("Neuen Code für Klasse "+k+" erzeugen? Bereits ausgedruckte QR-Codes dieser Klasse funktionieren dann nicht mehr."))return;
+ ${me.rolle!=="haupt"?"":`<p class="mut" style="font-size:.88rem;margin-bottom:0">„Neuer Code“ macht den bisherigen QR-Code ungültig, zum Beispiel falls er in falsche Hände geraten ist. Bereits registrierte Fahrschüler sind nicht betroffen.</p>`}</div>`}
+async function qrNeu(k){if(me.rolle!=="haupt")return;if(!confirm("Neuen Code für Klasse "+k+" erzeugen? Bereits ausgedruckte QR-Codes dieser Klasse funktionieren dann nicht mehr."))return;
   const {error}=await sb.from("anmeldecodes").upsert([{klasse:k,code:neuCode()}]);err=error?msg(error):"";await laden()}
 function qrDruck(k){const ks=k?[k]:KLASSEN.filter(x=>CODES[x]);let d=$("#druck");if(!d){d=document.createElement("div");d.id="druck";document.body.appendChild(d)}
   d.innerHTML=ks.map(x=>`<section><h1>Verkehrsinstitut Starick</h1><h2>Anmeldung als Fahrschüler · Klasse ${esc(x)}</h2><div class="qrp">${qrSvg(qrUrl(x))}</div><p>QR-Code mit der Handy-Kamera scannen und registrieren.</p></section>`).join("");
@@ -498,9 +498,9 @@ const configView=()=>`<div class="card"><h2>Einrichtung fehlt</h2><p>Bitte trage
 
 /* ---- Fahrschule ---- */
 function schoolView(){
- const t=[["kal","Kalender"],["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),...(isDev()?[["labor","Labor"]]:[]),...(me.super?[["entw","Entwickler"]]:[]),["chat","Chat"],["konto","Mein Konto"]];
+ const t=[["kal","Kalender"],["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),...(me.rolle!=="haupt"?[["qr","QR-Codes"]]:[]),...(isDev()?[["labor","Labor"]]:[]),...(me.super?[["entw","Entwickler"]]:[]),["chat","Chat"],["konto","Mein Konto"]];
  return navBar(t)+
- (tab==="labor"?laborView():tab==="entw"?entwView():tab==="kal"?kalView():tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="chat"?chatView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
+ (tab==="qr"?qrCard():tab==="labor"?laborView():tab==="entw"?entwView():tab==="kal"?kalView():tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="chat"?chatView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
 function elternCard(u){if(!u.eltern_pflicht)return"";
  return `<div class="card"><h2>Erziehungsberechtigte (unter 18)</h2><p style="margin:0">E-Mail: <b>${esc(u.eltern_email||"–")}</b></p>
  <p style="margin:6px 0 0">Zustimmung: ${u.eltern_ok_am?`<span class="tag ok">erteilt am ${esc(dDE(String(u.eltern_ok_am).slice(0,10)))}</span>`:'<span class="tag rot">ausstehend</span>'}</p>
@@ -548,8 +548,8 @@ async function anw(id,u,v){await aktion(sb.from("teilnahmen").update({anwesend:v
 const navM=()=>`<div class="mn"><button class="s" aria-label="Vorheriger Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);render()">‹</button><b>${calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})}</b><button class="s" aria-label="Nächster Monat" onclick="calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);render()">›</button></div>`;
 const errp=()=>err?`<p class="err" role="alert">${esc(err)}</p>`:"";
 const nm=u=>`${u.vorname} ${u.nachname}`.trim();
-function teamView(){const t=[["kal","Kalender"],["ms","Fahrschüler"],["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["chat","Chat"],["konto","Mein Konto"]];
- return navBar(t)+(tab==="chat"?chatView():tab==="kal"?kalView():tab==="ms"?meineSchuelerView():tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
+function teamView(){const t=[["kal","Kalender"],["ms","Fahrschüler"],["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["qr","QR-Codes"],["chat","Chat"],["konto","Mein Konto"]];
+ return navBar(t)+(tab==="qr"?qrCard():tab==="chat"?chatView():tab==="kal"?kalView():tab==="ms"?meineSchuelerView():tab==="ver"?veranstView():tab==="fs"?fsTeacher(me.id,false):tab==="auto"?autoView():kontoView())}
 async function fn(body){const {data,error}=await sb.functions.invoke("mitarbeiter",{body});
  if(error){let m=error.message;try{const j=await error.context.json();m=j.fehler||m}catch(e){}throw new Error(m)}
  if(data&&data.fehler)throw new Error(data.fehler);return data}
