@@ -109,6 +109,17 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .et span{font-size:.88rem}
 .kat{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .kat .chk{margin:0}
+.pcgrid{display:block}.side{display:none}
+@media (min-width:1000px){
+ main:has(.pcgrid){max-width:1480px}body:has(.pcgrid) .hin{max-width:1480px}
+ .pcgrid{display:grid;grid-template-columns:236px minmax(0,1fr);gap:22px;align-items:start}
+ .side{display:block;position:sticky;top:76px;max-height:calc(100dvh - 92px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--sh)}
+ .side h4{margin:14px 8px 4px;font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);font-weight:650}
+ .side .sg:first-child h4{margin-top:4px}
+ .side button{display:flex;width:100%;justify-content:space-between;align-items:center;background:transparent;border:0;border-radius:9px;padding:8px 10px;cursor:pointer;color:var(--tx);font:inherit;font-size:.92rem;font-weight:550;text-align:left}
+ .side button:hover{background:var(--bg)}.side button.on{background:var(--btn);color:#fff}
+ .pcgrid>.pcmain>nav,.pcgrid .lbtabs{display:none!important}
+}
 @media (max-width:640px){
  main{padding:14px 12px 48px}.card{padding:16px;border-radius:16px}
  nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
@@ -499,8 +510,15 @@ const configView=()=>`<div class="card"><h2>Einrichtung fehlt</h2><p>Bitte trage
 /* ---- Fahrschule ---- */
 function schoolView(){
  const t=[["kal","Kalender"],["schueler","Fahrschüler"],["kurse","Theoriekurse"],...(me.rolle==="haupt"?[["ver","Veranstaltungen"],["fs","Fahrstunden"],["auto","Fahrzeugkalender"],["ma","Mitarbeiter"],["daten","Daten sichern"]]:[]),...(me.rolle!=="haupt"?[["qr","QR-Codes"]]:[]),...(isDev()?[["labor","Labor"]]:[]),...(me.super?[["entw","Entwickler"]]:[]),["chat","Chat"],["konto","Mein Konto"]];
- return navBar(t)+
- (tab==="qr"?qrCard():tab==="labor"?laborView():tab==="entw"?entwView():tab==="kal"?kalView():tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="chat"?chatView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())}
+ return `<div class="pcgrid">${pcSide()}<div class="pcmain">`+navBar(t)+
+ (tab==="qr"?qrCard():tab==="labor"?laborView():tab==="entw"?entwView():tab==="kal"?kalView():tab==="schueler"?(selS&&getP(selS)?studentDetail(getP(selS)):studentList()):tab==="kurse"?courseView():tab==="chat"?chatView():tab==="konto"?kontoView():tab==="daten"?datenView():tab==="ver"?veranstView():tab==="fs"?fsAdmin():tab==="auto"?autoView():maView())+`</div></div>`}
+function pcGruppen(){const h=me.rolle==="haupt",L=isDev(),g=[["Tagesgeschäft",[["kal","Kalender"],["schueler","Fahrschüler"],...(h?[["fs","Fahrstunden"]]:[]),["kurse","Theoriekurse"],...(h?[["ver","Veranstaltungen"],["auto","Fahrzeugkalender"]]:[])]]];
+ if(L){g.push(["Finanzen (Labor)",[["labor","Schülerkonto","konto"],["labor","Rechnungen","rech"],["labor","Mahnwesen","mahn"],["labor","Buchhaltung","buch"],["labor","E-Rechnung","erech"],["labor","Preisliste","preise"]]]);
+  g.push(["Ausbildung (Labor)",[["labor","Ausbildungsnachweis","nw"],["labor","Testfahrt","tf"],["labor","Prüfungsplaner","pfl"],["labor","Gruppen","grp"],["labor","Fahrzeug-Fristen","fz"]]]);
+  g.push(["Büro (Labor)",[["labor","Serienbriefe","brief"],["labor","Arbeitszeit","zeit"],["labor","Statistik","stat"],["labor","To-Do","todo"],["labor","Einstellungen","einst"],["labor","Übersicht","start"]]])}
+ const v=[...(h?[["ma","Mitarbeiter"]]:[["qr","QR-Codes"]]),...(h?[["daten","Daten sichern"]]:[]),...(me.super?[["entw","Entwickler"]]:[])];if(v.length)g.push(["Verwaltung",v]);
+ g.push(["Kommunikation",[["chat","Chat"],["konto","Mein Konto"]]]);return g}
+function pcSide(){return `<aside class="side" aria-label="Hauptmenü">${pcGruppen().map(([t,it])=>`<div class="sg"><h4>${t}</h4>${it.map(([k,l,sub])=>{const on=sub?tab==="labor"&&LB.t===sub:tab===k;return `<button class="${on?"on":""}" ${on?'aria-current="page"':""} onclick="${sub?`LB.t='${sub}';LB.fehler='';`:""}navTo('${k}')">${l}${k==="chat"?'<i class="nb" id="nbadge2" hidden></i>':""}</button>`}).join("")}</div>`).join("")}</aside>`}
 function elternCard(u){if(!u.eltern_pflicht)return"";
  return `<div class="card"><h2>Erziehungsberechtigte (unter 18)</h2><p style="margin:0">E-Mail: <b>${esc(u.eltern_email||"–")}</b></p>
  <p style="margin:6px 0 0">Zustimmung: ${u.eltern_ok_am?`<span class="tag ok">erteilt am ${esc(dDE(String(u.eltern_ok_am).slice(0,10)))}</span>`:'<span class="tag rot">ausstehend</span>'}</p>
@@ -1007,7 +1025,7 @@ function chatView(){
 function chatUpdate(){chatBadges();if(tab!=="chat")return;const l=$("#clist");if(l)l.innerHTML=chatListHtml();
  const el=$("#cmsgs");if(el){const unten=el.scrollHeight-el.scrollTop-el.clientHeight<90;el.innerHTML=msgsHtml();if(unten)el.scrollTop=el.scrollHeight}}
 function chatBadges(){if(!me)return;const n=Object.values(unreadMap()).reduce((a,b)=>a+b,0),t=n>99?"99+":String(n);
- [$("#cbadge"),$("#nbadge")].forEach(e=>{if(e){e.hidden=!n;e.textContent=t}})}
+ [$("#cbadge"),$("#nbadge"),$("#nbadge2")].forEach(e=>{if(e){e.hidden=!n;e.textContent=t}})}
 async function chatGelesen(k){const ms=NACHR.filter(m=>m.chat===k);if(!ms.length)return;const z=ms[ms.length-1].created_at;if(GEL[k]&&GEL[k]>=z)return;
  GEL[k]=z;chatBadges();await sb.from("chat_gelesen").upsert({user_id:me.id,chat:k,zuletzt:z})}
 function chatWahl(k){chatKey=k;chatVor="";render();const el=$("#cmsgs");if(el)el.scrollTop=el.scrollHeight;chatGelesen(k);
@@ -1028,7 +1046,7 @@ const lbV=id=>{const e=document.getElementById(id);return e?e.value.trim():""};
 async function lbLaden(){LB.lade=true;LB.fehler="";
  const q=await Promise.all([sb.from("lab_preise").select("*").order("name"),sb.from("lab_konto").select("*").order("datum",{ascending:false}),sb.from("lab_nachweis").select("*").order("datum",{ascending:false}),sb.from("lab_fahrzeugfristen").select("*").order("faellig"),sb.from("lab_todo").select("*").order("erstellt",{ascending:false}),sb.from("lab_rechnungen").select("*").order("nummer",{ascending:false}),sb.from("lab_mahnungen").select("*").order("stufe")]);
  const bad=q.find(x=>x.error);if(bad)LB.fehler=msg(bad.error)+" (Wurde Teil 23 im SQL Editor ausgeführt?)";
- [LB.preise,LB.konto,LB.nw,LB.fz,LB.todo,LB.rech,LB.mahn]=q.map(x=>x.data||[]);LB.lade=false;LB.geladen=true;render()}
+ [LB.preise,LB.konto,LB.nw,LB.fz,LB.todo,LB.rech,LB.mahn]=q.map(x=>x.data||[]);await lbLaden2();LB.lade=false;LB.geladen=true;render()}
 async function lbIns(tbl,obj){LB.fehler="";const {error}=await sb.from(tbl).insert(obj);if(error){LB.fehler=msg(error);render();return false}await lbLaden();return true}
 async function lbDel(tbl,id){if(!confirm("Eintrag löschen?"))return;const {error}=await sb.from(tbl).delete().eq("id",id);if(error){LB.fehler=msg(error);return render()}await lbLaden()}
 async function lbUpd(tbl,id,obj){const {error}=await sb.from(tbl).update(obj).eq("id",id);if(error){LB.fehler=msg(error);return render()}await lbLaden()}
@@ -1041,17 +1059,17 @@ const lbSaldo=id=>LB.konto.filter(x=>x.schueler_id===id).reduce((s,x)=>s+(x.art=
 const LB_STAND=[
  ["Schülerverwaltung und Stammdaten","vorhanden"],["Kalender, Fahrstunden, Theoriekurse","vorhanden"],["Prüfungen eintragen","vorhanden"],["Fahrzeugkalender","vorhanden"],["Chat und Benachrichtigungen","vorhanden"],
  ["Schülerkonto (Leistungen, Zahlungen, Saldo)","labor"],["Preisliste","labor"],["Ausbildungsnachweis (Sonderfahrten)","labor"],["Fahrzeug-Fristen (HU, Wartung)","labor"],["Einfache Statistik","labor"],["To-Do-Liste","labor"],
- ["Rechnungen und Rechnungslauf","labor"],["Mahnwesen","labor"],["Buchhaltung, Journal, Kontoauszug-Import","geplant"],["Dokumentenmanager und Serienbriefe","geplant"],["Fahrerlaubnisantrag und Formulare","geplant"],
- ["Prüfungsplaner mit TÜV/DEKRA-Gebühren","geplant"],["Schülergruppen","geplant"],["Weitere Ausbildungen (B196, BKF, ADR)","geplant"],["Arbeitszeit der Fahrlehrer","geplant"],["Rollen und Rechte im Detail","geplant"],["Schnittstellen zu Prüforganisationen","geplant"]];
+ ["Rechnungen und Rechnungslauf","labor"],["Mahnwesen","labor"],["Buchhaltung, Journal, Kontoauszug-Import","labor"],["Dokumentenmanager und Serienbriefe","labor"],["Fahrerlaubnisantrag (Datenblatt als Ausfüllhilfe)","labor"],["E-Rechnung (XRechnung) und Rechnungseingang","labor"],["Prüfungsreife-Testfahrt (Reform 2027)","labor"],
+ ["Prüfungsplaner mit Gebühren","labor"],["Schülergruppen","labor"],["Weitere Ausbildungen (B196, BKF, ADR)","geplant"],["Arbeitszeit der Fahrlehrer","labor"],["Einstellungen (Bank, Steuer, Sollwerte)","labor"],["Rollen und Rechte im Detail","geplant"],["Schnittstellen zu Prüforganisationen","geplant"]];
 
 function laborView(){
  if(!isDev())return'<div class="card">Kein Zugriff.</div>';
  if(!LB.geladen){if(!LB.lade)lbLaden();return'<div class="card">Labor lädt …</div>'}
- const tabs=[["start","Übersicht"],["konto","Schülerkonto"],["rech","Rechnungen"],["mahn","Mahnwesen"],["preise","Preisliste"],["nw","Ausbildungsnachweis"],["fz","Fahrzeug-Fristen"],["stat","Statistik"],["todo","To-Do"]];
+ const tabs=[["start","Übersicht"],["konto","Schülerkonto"],["rech","Rechnungen"],["mahn","Mahnwesen"],["buch","Buchhaltung"],["erech","E-Rechnung"],["preise","Preisliste"],["nw","Ausbildungsnachweis"],["tf","Testfahrt"],["pfl","Prüfungsplaner"],["grp","Gruppen"],["fz","Fahrzeug-Fristen"],["brief","Serienbriefe"],["zeit","Arbeitszeit"],["stat","Statistik"],["todo","To-Do"],["einst","Einstellungen"]];
  lbSchSel();
- const body=LB.t==="konto"?lbKonto():LB.t==="rech"?lbRech():LB.t==="mahn"?lbMahn():LB.t==="preise"?lbPreise():LB.t==="nw"?lbNachweis():LB.t==="fz"?lbFz():LB.t==="stat"?lbStat():LB.t==="todo"?lbTodo():lbStart();
+ const body=LB.t==="buch"?lbBuch():LB.t==="erech"?lbErech():LB.t==="tf"?lbTfV():LB.t==="pfl"?lbPfl():LB.t==="grp"?lbGrp():LB.t==="brief"?lbBrief():LB.t==="zeit"?lbZeit():LB.t==="einst"?lbEinst():LB.t==="konto"?lbKonto():LB.t==="rech"?lbRech():LB.t==="mahn"?lbMahn():LB.t==="preise"?lbPreise():LB.t==="nw"?lbNachweis():LB.t==="fz"?lbFz():LB.t==="stat"?lbStat():LB.t==="todo"?lbTodo():lbStart();
  return `<div class="card" style="border-color:#e0a800"><b>🧪 Labor</b> · Testbereich nur für Entwickler-Konten. Bitte nur <b>erfundene Testdaten</b> eintragen, denn das Datenschutzverzeichnis deckt diese Funktionen noch nicht ab.</div>
- <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">${tabs.map(([k,l])=>`<button class="s" style="${LB.t===k?"background:var(--blau);color:#fff":""}" onclick="lbTab('${k}')">${l}</button>`).join("")}</div>
+ <div class="lbtabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">${tabs.map(([k,l])=>`<button class="s" style="${LB.t===k?"background:var(--blau);color:#fff":""}" onclick="lbTab('${k}')">${l}</button>`).join("")}</div>
  ${LB.fehler?`<div class="card" role="alert" style="border-color:var(--rot);color:var(--rot)">${esc(LB.fehler)}</div>`:""}${body}`}
 
 function lbStart(){const tg=s=>s==="vorhanden"?'<span class="tag ok">vorhanden</span>':s==="labor"?'<span class="tag on">im Labor</span>':'<span class="tag">geplant</span>';
@@ -1073,7 +1091,7 @@ async function lbKontoAdd(){const b=parseFloat(lbV("kb").replace(",","."));if(!l
  await lbIns("lab_konto",{schueler_id:lbS,art:lbV("ka"),text:lbV("kt2"),betrag:b,datum:lbV("kd")||heute()})}
 
 function lbPreise(){return `<div class="card"><h2>Preisliste</h2><div class="grid"><div><label for="pn">Leistung</label><input id="pn" maxlength="80" placeholder="z. B. Fahrstunde 45 Min."></div><div><label for="pp">Preis (€)</label><input id="pp" type="number" step="0.01" min="0"></div><div><label for="pe">Einheit</label><input id="pe" value="Stück" maxlength="20"></div></div>
- <button class="p" style="margin-top:10px" onclick="lbPreisAdd()">Hinzufügen</button></div>
+ <button class="p" style="margin-top:10px" onclick="lbPreisAdd()">Hinzufügen</button> <button class="s" onclick="lbPreisDruck()">Preisverzeichnis drucken</button></div>
  <div class="card">${LB.preise.length?`<table style="width:100%;border-collapse:collapse">${LB.preise.map(p=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--line)">${esc(p.name)} ${p.aktiv?"":'<span class="tag">inaktiv</span>'}</td><td style="border-bottom:1px solid var(--line)">${eur(p.preis)} / ${esc(p.einheit)}</td><td style="border-bottom:1px solid var(--line);text-align:right"><button class="s" onclick="lbUpd('lab_preise','${p.id}',{aktiv:${!p.aktiv}})">${p.aktiv?"Deaktivieren":"Aktivieren"}</button> <button class="s" onclick="lbDel('lab_preise','${p.id}')">×</button></td></tr>`).join("")}</table>`:'<p class="mut">Noch keine Preise.</p>'}</div>`}
 async function lbPreisAdd(){const p=parseFloat(lbV("pp").replace(",","."));if(!lbV("pn")||!(p>=0)){LB.fehler="Bitte Name und Preis eingeben.";return render()}
  await lbIns("lab_preise",{name:lbV("pn"),preis:p,einheit:lbV("pe")||"Stück"})}
@@ -1083,7 +1101,7 @@ function lbNachweis(){const rows=LB.nw.filter(x=>x.schueler_id===lbS);
  const einh=a=>Math.floor(rows.filter(x=>x.art===a).reduce((s,x)=>s+x.minuten,0)/45);
  return `<div class="card"><h2>Ausbildungsnachweis</h2>${lbSchSel()}
  ${lbS?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">${Object.keys(LB_SOLL).map(a=>{const n=einh(a),ok2=n>=LB_SOLL[a];return `<span class="tag ${ok2?"ok":"rot"}">${LB_NAME[a]}: ${n} von ${LB_SOLL[a]}</span>`}).join("")}<span class="tag">Übungsfahrten: ${rows.filter(x=>x.art==="Uebungsfahrt").reduce((s,x)=>s+x.minuten,0)} Min.</span></div>
- <p class="mut" style="font-size:.85rem;margin:0 0 10px">Sollwerte für Klasse B in 45-Minuten-Einheiten (5 Überland, 4 Autobahn, 3 Dämmerung/Nacht). Bitte vor dem Echtbetrieb gegen die Ausbildungsordnung prüfen; andere Klassen weichen ab.</p>
+ <p class="mut" style="font-size:.85rem;margin:0 0 10px">Sollwerte in 45-Minuten-Einheiten, einstellbar unter „Einstellungen“ (Standard Klasse B: 5 Überland, 4 Autobahn, 3 Dämmerung/Nacht). Bitte vor dem Echtbetrieb gegen die Ausbildungsordnung prüfen; andere Klassen weichen ab.</p>
  <div class="grid"><div><label for="na">Art</label><select id="na">${Object.keys(LB_NAME).map(a=>`<option value="${a}">${LB_NAME[a]}</option>`).join("")}</select></div><div><label for="nmn">Minuten</label><input id="nmn" type="number" min="1" max="300" value="45"></div><div><label for="nd">Datum</label><input id="nd" type="date" value="${heute()}"></div><div><label for="nf">Fahrlehrer</label><input id="nf" maxlength="60"></div><div><label for="nn">Notiz</label><input id="nn" maxlength="300"></div></div>
  <button class="p" style="margin-top:10px" onclick="lbNwAdd()">Eintragen</button>`:""}</div>
  ${lbS?`<div class="card">${rows.length?`<table style="width:100%;border-collapse:collapse">${rows.map(x=>`<tr><td style="padding:6px 0;border-bottom:1px solid var(--line)">${dDE(x.datum)}</td><td style="border-bottom:1px solid var(--line)">${LB_NAME[x.art]||esc(x.art)}, ${x.minuten} Min.${x.fahrlehrer?" · "+esc(x.fahrlehrer):""}${x.notiz?`<br><span class="mut">${esc(x.notiz)}</span>`:""}</td><td style="border-bottom:1px solid var(--line)"><button class="s" onclick="lbDel('lab_nachweis','${x.id}')">×</button></td></tr>`).join("")}</table>`:'<p class="mut">Noch keine Einträge.</p>'}</div>`:""}`}
@@ -1176,6 +1194,186 @@ function entwView(){if(!me.super)return'<div class="card">Kein Zugriff.</div>';
  return `<div class="card"><h2>Entwickler-Konten</h2><p class="mut" style="margin-top:0">Konten mit Haken sehen den Reiter „Labor“ mit den Testfunktionen. Für alle anderen bleiben diese Funktionen unsichtbar. Neue Konten legst du wie gewohnt unter „Mitarbeiter“ oder als Zweigstelle an und setzt hier danach den Haken.</p>
  ${err?`<p style="color:var(--rot)" role="alert">${esc(err)}</p>`:""}
  ${l.length?`<table style="width:100%;border-collapse:collapse">${l.map(u=>`<tr><td style="padding:8px 0;border-bottom:1px solid var(--line)">${esc(nm(u))||"–"}<br><span class="mut">${esc(u.email||u.benutzername||"")} · ${u.rolle==="haupt"?"Hauptaccount":"Zweigstelle"}</span></td><td style="text-align:right;border-bottom:1px solid var(--line)">${u.entwickler?'<span class="tag on">Entwickler</span> ':""}<button class="s" onclick="entwSet('${u.id}',${!u.entwickler})">${u.entwickler?"Entfernen":"Zum Entwickler machen"}</button></td></tr>`).join("")}</table>`:'<p class="mut">Keine Fahrschul-Konten vorhanden.</p>'}</div>`}
+
+/* ---- Labor: weitere Module (Teil 26) ---- */
+Object.assign(LB,{set:{},buch:[],vor:[],grp:[],gm:[],zeit:[],tf:[],er:[],eing:[],f26:"",bm:"",imp:[],bvEdit:"",gSel:"",erSel:"",zm:""});
+const LB_SET_DEF={bank:"",iban:"",bic:"",steuer:"",tage:"14",ust_satz:"0",ust_kat:"E",ust_grund:"",soll_Ueberland:"5",soll_Autobahn:"4","soll_Daemmerung/Nacht":"3",geb_praktisch:"",geb_theorie:""};
+async function lbLaden2(){
+ const q=await Promise.all(["lab_einstellungen","lab_buchungen","lab_vorlagen","lab_gruppen","lab_gruppen_mitglieder","lab_zeiten","lab_testfahrten","lab_erechnung","lab_eingang"].map(t=>sb.from(t).select("*")));
+ const bad=q.find(x=>x.error);LB.f26=bad?msg(bad.error)+" (Wurde Teil 26 im SQL Editor ausgeführt?)":"";
+ const [s,b,v,g,gm,z,tf,er,ei]=q.map(x=>x.data||[]);
+ LB.set={...LB_SET_DEF};s.forEach(x=>LB.set[x.schluessel]=x.wert||"");
+ LB.buch=b;LB.vor=v;LB.grp=g;LB.gm=gm;LB.zeit=z;LB.tf=tf;LB.er=er;LB.eing=ei;
+ LB_CFG.bank=LB.set.bank;LB_CFG.iban=LB.set.iban;LB_CFG.steuerHinweis=LB.set.steuer;LB_CFG.tageZiel=parseInt(LB.set.tage,10)||14;
+ Object.keys(LB_SOLL).forEach(k=>{const n=parseInt(LB.set["soll_"+k],10);if(n>=0)LB_SOLL[k]=n})}
+const lbF26=()=>LB.f26?`<div class="card" role="alert" style="border-color:var(--rot);color:var(--rot)">${esc(LB.f26)}</div>`:"";
+const lbMin=t=>{const [h,m]=String(t).split(":");return (+h)*60+(+m)};
+const lbStd=m=>(m/60).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" Std.";
+function lbDown(name,text,mime){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:mime||"text/plain"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function lbCsv(name,rows){const q=v=>{v=String(v==null?"":v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};lbDown(name,"\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv;charset=utf-8")}
+const lbTb=h=>`<div class="wrap"><table>${h}</table></div>`;
+
+/* Einstellungen */
+const LB_EF=[["bank","Bank"],["iban","IBAN"],["bic","BIC"],["steuer","Steuerlicher Hinweis auf der Rechnung"],["tage","Zahlungsziel (Tage)"],["ust_satz","Umsatzsteuersatz in % (0 = keine)"],["ust_kat","Steuerkategorie (S, E, Z, O, AE)"],["ust_grund","Grund der Steuerbefreiung (bei E/O)"],["soll_Ueberland","Soll Überland (Einheiten)"],["soll_Autobahn","Soll Autobahn (Einheiten)"],["soll_Daemmerung/Nacht","Soll Dämmerung/Nacht (Einheiten)"],["geb_praktisch","Prüfungsgebühr praktisch (€)"],["geb_theorie","Prüfungsgebühr Theorie (€)"]];
+function lbEinst(){return lbF26()+`<div class="card"><h2>Einstellungen</h2><p class="mut" style="margin-top:0">Diese Werte gelten für Rechnungen, Mahnungen, E-Rechnung, Ausbildungsnachweis und Prüfungsplaner. Steuerangaben bitte mit dem Steuerberater abstimmen. Die Sollwerte der Sonderfahrten kannst du hier anpassen, falls sich die Vorgaben mit der Reform ändern.</p>
+ <div class="grid">${LB_EF.map(([k,l])=>`<div><label>${l}</label><input data-ek="${esc(k)}" value="${esc(LB.set[k]||"")}" maxlength="200"></div>`).join("")}</div>
+ <button class="p" onclick="lbEinstSave()">Speichern</button></div>`}
+async function lbEinstSave(){const rows=[...document.querySelectorAll("[data-ek]")].map(e=>({schluessel:e.dataset.ek,wert:e.value.trim()}));
+ const {error}=await sb.from("lab_einstellungen").upsert(rows,{onConflict:"schluessel"});if(error){LB.fehler=msg(error);return render()}hinweis="Einstellungen gespeichert.";await lbLaden()}
+
+/* Buchhaltung */
+function lbJournal(){const m=LB.bm,ok2=d=>!m||String(d).slice(0,7)===m;
+ const a=LB.konto.filter(x=>x.art==="Zahlung").map(x=>{const u=getP(x.schueler_id);return {datum:x.datum,art:"Einnahme",kat:"Fahrschüler-Zahlung",text:(u?nm(u)+": ":"")+x.text,betrag:Number(x.betrag),q:"konto"}});
+ const b=LB.buch.map(x=>({datum:x.datum,art:x.art,kat:x.kategorie||"",text:x.text,betrag:Number(x.betrag),q:"buch",id:x.id}));
+ return [...a,...b].filter(x=>ok2(x.datum)).sort((p,q)=>String(q.datum).localeCompare(String(p.datum)))}
+function lbBuch(){const j=lbJournal(),ein=j.filter(x=>x.art==="Einnahme").reduce((s,x)=>s+x.betrag,0),aus=j.filter(x=>x.art==="Ausgabe").reduce((s,x)=>s+x.betrag,0);
+ const imp=LB.imp;
+ return lbF26()+`<div class="card"><h2>Buchhaltung</h2><div class="row" style="justify-content:flex-start;gap:12px;flex-wrap:wrap"><div><label for="bm">Monat (leer = alle)</label><input id="bm" type="month" value="${esc(LB.bm)}" onchange="LB.bm=this.value;render()"></div></div>
+ <div class="grid" style="gap:10px;margin-top:12px">${[[eur(ein),"Einnahmen"],[eur(aus),"Ausgaben"],[eur(ein-aus),"Ergebnis"]].map(([z,t])=>`<div class="card" style="margin:0;text-align:center"><div style="font-size:1.4rem;font-weight:700">${z}</div><div class="mut" style="font-size:.88rem">${t}</div></div>`).join("")}</div></div>
+ <div class="card"><h3 style="margin-top:0">Neue Buchung</h3><div class="grid"><div><label for="ba">Art</label><select id="ba"><option>Einnahme</option><option>Ausgabe</option></select></div><div><label for="bk">Kategorie</label><input id="bk" list="bkl" maxlength="60"><datalist id="bkl"><option>Kraftstoff</option><option>Miete</option><option>Versicherung</option><option>Wartung</option><option>Gehälter</option><option>Gebühren</option><option>Sonstiges</option></datalist></div><div><label for="bt">Text</label><input id="bt" maxlength="150"></div><div><label for="bb">Betrag (€)</label><input id="bb" type="number" step="0.01" min="0.01"></div><div><label for="bd">Datum</label><input id="bd" type="date" value="${heute()}"></div></div>
+ <button class="p" onclick="lbBuchAdd()">Buchen</button> <button class="s" onclick="lbJournalCsv()">Journal als CSV</button></div>
+ <div class="card"><h3 style="margin-top:0">Kontoauszug einlesen</h3><p class="mut" style="margin-top:0;font-size:.9rem">CSV-Datei aus dem Online-Banking wählen. Das Portal sucht in den Verwendungszwecken nach Rechnungsnummern (z. B. R-2026-0001) und schlägt vor, die Rechnung als bezahlt zu buchen. Du bestätigst jede Zeile selbst. Die Datei bleibt auf deinem Gerät und wird nicht gespeichert.</p>
+ <input type="file" id="impf" accept=".csv,.txt" onchange="lbImport(this)">
+ ${imp.length?lbTb(`<tr><th></th><th>Datum</th><th>Betrag</th><th>Text</th><th>Rechnung</th></tr>${imp.map((x,i)=>`<tr><td>${x.r?`<input type="checkbox" class="impck" data-i="${i}" ${x.passt?"checked":""} aria-label="Als bezahlt buchen">`:""}</td><td>${esc(x.datum)}</td><td>${eur(x.betrag)}</td><td>${esc(x.text.slice(0,90))}</td><td>${x.r?esc(x.r.nummer)+(x.passt?' <span class="tag ok">Betrag passt</span>':` <span class="tag rot">Betrag weicht ab (${eur(x.r.summe)})</span>`):'<span class="mut">nicht zuordenbar</span>'}</td></tr>`).join("")}`)+`<button class="p" onclick="lbImpBuchen()">Ausgewählte als bezahlt buchen</button>`:""}</div>
+ <div class="card"><h3 style="margin-top:0">Journal</h3>${j.length?lbTb(`<tr><th>Datum</th><th>Text</th><th>Kategorie</th><th class="r" style="text-align:right">Betrag</th><th></th></tr>${j.map(x=>`<tr><td>${dDE(x.datum)}</td><td>${esc(x.text)}</td><td>${esc(x.kat)}</td><td style="text-align:right;color:${x.art==="Einnahme"?"var(--ok)":"var(--rot)"}">${x.art==="Ausgabe"?"−":""}${eur(x.betrag)}</td><td>${x.q==="buch"?`<button class="s" onclick="lbDel('lab_buchungen','${x.id}')">×</button>`:""}</td></tr>`).join("")}`):'<p class="mut">Keine Buchungen im gewählten Zeitraum.</p>'}</div>`}
+async function lbBuchAdd(){const b=parseFloat(lbV("bb").replace(",","."));if(!lbV("bt")||!(b>0)){LB.fehler="Bitte Text und Betrag über 0 eingeben.";return render()}
+ await lbIns("lab_buchungen",{art:lbV("ba"),kategorie:lbV("bk")||null,text:lbV("bt"),betrag:b,datum:lbV("bd")||heute()})}
+function lbJournalCsv(){const j=lbJournal();lbCsv("journal"+(LB.bm?"_"+LB.bm:"")+".csv",[["Datum","Art","Kategorie","Text","Betrag"],...j.map(x=>[x.datum,x.art,x.kat,x.text,x.betrag.toFixed(2).replace(".",",")])])}
+function lbParseCsv(t){const l1=t.split("\n")[0],sep=(l1.match(/;/g)||[]).length>=(l1.match(/,/g)||[]).length?";":",";const rows=[];let r=[],c="",q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+  else if(ch=='"')q=true;else if(ch===sep){r.push(c);c=""}
+  else if(ch=="\n"||ch=="\r"){if(ch=="\r"&&t[i+1]=="\n")i++;r.push(c);c="";if(r.some(x=>x.trim()))rows.push(r);r=[]}else c+=ch}
+ r.push(c);if(r.some(x=>x.trim()))rows.push(r);return rows}
+const lbNum=s=>{s=String(s||"").replace(/[^\d,.\-+]/g,"");if(!s)return NaN;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");return parseFloat(s)};
+async function lbImport(inp){const f=inp.files&&inp.files[0];if(!f)return;const buf=await f.arrayBuffer();let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(e){t=new TextDecoder("windows-1252").decode(buf)}
+ const rows=lbParseCsv(t.replace(/^\ufeff/,"")),hi=rows.findIndex(r=>r.some(c=>/betrag|umsatz/i.test(c))&&r.some(c=>/buchung|datum|valuta/i.test(c)));
+ if(hi<0){LB.fehler="In der Datei wurde keine Kopfzeile mit „Betrag“ und „Buchungstag/Datum“ gefunden.";LB.imp=[];return render()}
+ const h=rows[hi],ci=re=>h.findIndex(c=>re.test(c)),cd=ci(/buchungstag|buchungsdatum|^datum|valuta/i),cb=ci(/^betrag|umsatz/i);
+ LB.imp=rows.slice(hi+1).map(r=>{const b=lbNum(r[cb]);if(!(b>0))return null;const text=r.filter((c,i)=>i!==cb&&i!==cd).join(" · "),m=text.match(/R-\d{4}-\d{3,5}/i),rr=m?LB.rech.find(x=>x.nummer.toUpperCase()===m[0].toUpperCase()&&x.status==="offen"):null;
+  return {datum:String(r[cd]||"").trim(),betrag:b,text,r:rr||null,passt:!!rr&&Math.abs(Number(rr.summe)-b)<0.01}}).filter(Boolean);
+ LB.fehler="";render()}
+async function lbImpBuchen(){const ids=[...document.querySelectorAll(".impck:checked")].map(e=>LB.imp[+e.dataset.i]).filter(x=>x&&x.r);if(!ids.length)return;
+ if(!confirm(ids.length+" Rechnung(en) als bezahlt buchen?"))return;
+ for(const x of ids){const r=await lbRpc("lab_rechnung_bezahlt",{rid:x.r.id},true);if(r===null)return}LB.imp=[];hinweis=ids.length+" Rechnung(en) als bezahlt gebucht.";await lbLaden()}
+
+/* Serienbriefe und Dokumente */
+const LB_BSP=[["Terminerinnerung","Sehr geehrte/r {{name}},\n\nwir erinnern Sie an Ihren anstehenden Termin in unserer Fahrschule. Bitte melden Sie sich, falls Sie den Termin nicht wahrnehmen können.\n\nMit freundlichen Grüßen\nIhr Fahrschulteam"],
+ ["Anmeldebestätigung","Sehr geehrte/r {{name}},\n\nwir bestätigen Ihre Anmeldung zur Ausbildung (Klasse {{klassen}}) am {{datum}}.\n\nMit freundlichen Grüßen\nIhr Fahrschulteam"],
+ ["Zahlungserinnerung (freundlich)","Sehr geehrte/r {{name}},\n\nauf Ihrem Konto ist aktuell ein Saldo von {{saldo}} offen. Bitte gleichen Sie den Betrag in den nächsten Tagen aus. Falls Sie bereits gezahlt haben, betrachten Sie dieses Schreiben als gegenstandslos.\n\nMit freundlichen Grüßen\nIhr Fahrschulteam"],
+ ["Datenblatt Fahrerlaubnisantrag (Ausfüllhilfe)","Interne Ausfüllhilfe, ersetzt nicht den amtlichen Antrag.\n\nName: {{name}}\nGeburtsdatum: {{geburtsdatum}}\nWohnort: {{ort}}\nTelefon: {{telefon}}\nE-Mail: {{email}}\nGewünschte Klasse(n): {{klassen}}\nFahrlehrer: {{fahrlehrer}}\nStand: {{datum}}"]];
+function lbBrief(){const v=LB.vor,ed=LB.vor.find(x=>x.id===LB.bvEdit);
+ return lbF26()+`<div class="card"><h2>Serienbriefe und Dokumente</h2>
+ <p class="mut" style="margin-top:0">Platzhalter: {{name}}, {{vorname}}, {{nachname}}, {{geburtsdatum}}, {{ort}}, {{telefon}}, {{email}}, {{klassen}}, {{fahrlehrer}}, {{saldo}}, {{datum}}</p>
+ <div class="grid"><div><label for="bvn">Name der Vorlage</label><input id="bvn" maxlength="80" value="${esc(ed?ed.name:"")}"></div></div>
+ <label for="bvt">Text</label><textarea id="bvt" rows="8" maxlength="5000">${esc(ed?ed.text:"")}</textarea>
+ <button class="p" onclick="lbVorSave()">${ed?"Änderung speichern":"Vorlage speichern"}</button>${ed?' <button class="s" onclick="LB.bvEdit=\'\';render()">Abbrechen</button>':""}${v.length?"":' <button class="s" onclick="lbBsp()">Beispielvorlagen anlegen</button>'}</div>
+ <div class="card"><h3 style="margin-top:0">Drucken</h3>${v.length?`<div class="grid"><div><label for="bs">Vorlage</label><select id="bs">${v.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></div>
+ <div><label for="bz">Empfänger</label><select id="bz"><option value="alle">Alle Fahrschüler</option>${LB.grp.map(g=>`<option value="g:${g.id}">Gruppe: ${esc(g.name)}</option>`).join("")}${lbSch().map(u=>`<option value="s:${u.id}">${esc(nm(u))}</option>`).join("")}</select></div></div>
+ <button class="p" onclick="lbBriefDruck()">Drucken</button>`:'<p class="mut">Zuerst eine Vorlage anlegen.</p>'}</div>
+ <div class="card"><h3 style="margin-top:0">Vorlagen</h3>${v.length?lbTb(v.map(x=>`<tr><td><b>${esc(x.name)}</b><br><span class="mut">${esc(x.text.slice(0,100))}${x.text.length>100?" …":""}</span></td><td style="text-align:right;white-space:nowrap"><button class="s" onclick="LB.bvEdit='${x.id}';render()">Bearbeiten</button> <button class="s" onclick="lbDel('lab_vorlagen','${x.id}')">×</button></td></tr>`).join("")):'<p class="mut">Noch keine Vorlagen.</p>'}</div>`}
+async function lbVorSave(){if(!lbV("bvn")||!lbV("bvt")){LB.fehler="Bitte Name und Text eingeben.";return render()}
+ const o={name:lbV("bvn"),text:document.getElementById("bvt").value.trim()};if(LB.bvEdit){const id=LB.bvEdit;LB.bvEdit="";await lbUpd("lab_vorlagen",id,o)}else await lbIns("lab_vorlagen",o)}
+async function lbBsp(){await lbIns("lab_vorlagen",LB_BSP.map(([name,text])=>({name,text})))}
+const lbFill=(txt,u)=>{const l=getP(u.lehrer_id),m={vorname:u.vorname||"",nachname:u.nachname||"",name:nm(u),geburtsdatum:u.geb?dDE(u.geb):"",ort:u.ort||"",telefon:u.telefon||"",email:u.email||"",datum:dDE(heute()),saldo:eur(lbSaldo(u.id)),fahrlehrer:l?nm(l):"",klassen:(u.will||[]).join(", ")};
+ return esc(txt).replace(/\{\{(\w+)\}\}/g,(a,k)=>k in m?esc(m[k]):a).replace(/\n/g,"<br>")};
+function lbBriefDruck(){const v=LB.vor.find(x=>x.id===lbV("bs")),z=lbV("bz");if(!v)return;
+ let l=lbSch();if(z.startsWith("g:")){const ids=LB.gm.filter(x=>x.gruppe_id===z.slice(2)).map(x=>x.schueler_id);l=l.filter(u=>ids.includes(u.id))}else if(z.startsWith("s:"))l=l.filter(u=>u.id===z.slice(2));
+ if(!l.length){LB.fehler="Für diese Auswahl gibt es keine Empfänger.";return render()}
+ lbFenster(l.map(u=>`<div style="page-break-after:always">${lbKopf()}<div class="abs">${esc(RECHT.name)} · ${esc(RECHT.strasse)} · ${esc(RECHT.ort)}</div><div>${esc(nm(u))}<br>${esc(u.ort||"")}</div><p style="margin-top:30px">${esc(RECHT.ort.split(",")[0].replace(/^\d+\s*/,""))}, ${dDE(heute())}</p><h1>${esc(v.name)}</h1><p>${lbFill(v.text,u)}</p></div>`).join(""),v.name)}
+
+/* Gruppen */
+function lbGrp(){const g=LB.grp.find(x=>x.id===LB.gSel)||null,mem=g?LB.gm.filter(x=>x.gruppe_id===g.id).map(x=>x.schueler_id):[];
+ return lbF26()+`<div class="card"><h2>Schülergruppen</h2><div class="grid"><div><label for="gn">Neue Gruppe</label><input id="gn" maxlength="60" placeholder="z. B. Klasse B Januar"></div></div><button class="p" onclick="lbGrpAdd()">Gruppe anlegen</button></div>
+ <div class="card">${LB.grp.length?lbTb(LB.grp.map(x=>`<tr><td><b>${esc(x.name)}</b> <span class="mut">${LB.gm.filter(m=>m.gruppe_id===x.id).length} Mitglieder</span></td><td style="text-align:right"><button class="s" onclick="LB.gSel='${x.id}';render()">${LB.gSel===x.id?"Geöffnet":"Mitglieder"}</button> <button class="s" onclick="lbDel('lab_gruppen','${x.id}')">×</button></td></tr>`).join("")):'<p class="mut">Noch keine Gruppen.</p>'}</div>
+ ${g?`<div class="card"><h3 style="margin-top:0">Mitglieder von „${esc(g.name)}“</h3>${lbSch().map(u=>`<div class="chk"><input type="checkbox" id="gm${u.id}" ${mem.includes(u.id)?"checked":""} onchange="lbGm('${g.id}','${u.id}',this.checked)"> <label for="gm${u.id}" style="display:inline;margin:0">${esc(nm(u))}</label></div>`).join("")||'<p class="mut">Noch keine Fahrschüler.</p>'}</div>`:""}`}
+async function lbGrpAdd(){if(!lbV("gn")){LB.fehler="Bitte einen Namen eingeben.";return render()}await lbIns("lab_gruppen",{name:lbV("gn")})}
+async function lbGm(g,s,an){const {error}=an?await sb.from("lab_gruppen_mitglieder").insert({gruppe_id:g,schueler_id:s}):await sb.from("lab_gruppen_mitglieder").delete().match({gruppe_id:g,schueler_id:s});if(error){LB.fehler=msg(error);return render()}await lbLaden()}
+
+/* Pruefungsplaner */
+function lbPfl(){const l=PR.filter(x=>x.datum>=heute()).sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit)),geb=x=>parseFloat(String(LB.set[x.art==="praktisch"?"geb_praktisch":"geb_theorie"]||"").replace(",","."))||0,sum=l.reduce((s,x)=>s+geb(x),0);
+ return `<div class="card"><h2>Prüfungsplaner</h2><p class="mut" style="margin-top:0">Alle kommenden Prüfungen. Die Gebühren trägst du unter „Einstellungen“ ein, sie sind regional verschieden.</p>
+ ${l.length?lbTb(`<tr><th>Datum</th><th>Uhrzeit</th><th>Art</th><th>Fahrschüler</th><th>Klasse</th><th>Ort</th><th style="text-align:right">Gebühr</th></tr>${l.map(x=>{const u=getP(x.schueler_id);return `<tr><td>${dDE(x.datum)}</td><td>${esc(String(x.zeit).slice(0,5))}</td><td>${x.art==="praktisch"?"Praktisch":"Theorie"}</td><td>${u?esc(nm(u)):"–"}</td><td>${esc(x.klasse||"")}</td><td>${esc(x.ort||"")}</td><td style="text-align:right">${geb(x)?eur(geb(x)):"–"}</td></tr>`}).join("")}<tr><th colspan="6" style="text-align:right">Summe der Gebühren</th><th style="text-align:right">${eur(sum)}</th></tr>`)+`<button class="s" style="margin-top:10px" onclick="lbPflDruck()">Liste drucken</button>`:'<p class="mut">Keine kommenden Prüfungen.</p>'}</div>`}
+function lbPflDruck(){const l=PR.filter(x=>x.datum>=heute()).sort((a,b)=>(a.datum+a.zeit).localeCompare(b.datum+b.zeit));
+ lbFenster(`${lbKopf()}<h1>Kommende Prüfungen</h1><table><tr><th>Datum</th><th>Zeit</th><th>Art</th><th>Fahrschüler</th><th>Klasse</th><th>Ort</th></tr>${l.map(x=>{const u=getP(x.schueler_id);return `<tr><td>${dDE(x.datum)}</td><td>${esc(String(x.zeit).slice(0,5))}</td><td>${x.art==="praktisch"?"Praktisch":"Theorie"}</td><td>${u?esc(nm(u)):""}</td><td>${esc(x.klasse||"")}</td><td>${esc(x.ort||"")}</td></tr>`}).join("")}</table>`,"Prüfungen")}
+
+/* Arbeitszeit */
+function lbZeit(){const ma=P.filter(u=>u.rolle==="mitarbeiter");if(!LB.zm||!ma.some(u=>u.id===LB.zm))LB.zm=ma[0]?ma[0].id:"";
+ const mon=LB.zmon||heute().slice(0,7),rows=LB.zeit.filter(x=>String(x.datum).slice(0,7)===mon).sort((a,b)=>String(b.datum).localeCompare(String(a.datum))),dauer=x=>Math.max(0,lbMin(x.bis)-lbMin(x.von)-x.pause_min);
+ const proM={};rows.forEach(x=>proM[x.mitarbeiter_id]=(proM[x.mitarbeiter_id]||0)+dauer(x));
+ return lbF26()+`<div class="card"><h2>Arbeitszeit der Fahrlehrer</h2>${ma.length?`<div class="grid"><div><label for="zm">Fahrlehrer</label><select id="zm" onchange="LB.zm=this.value">${ma.map(u=>`<option value="${u.id}" ${u.id===LB.zm?"selected":""}>${esc(nm(u))}</option>`).join("")}</select></div>
+ <div><label for="zd">Datum</label><input id="zd" type="date" value="${heute()}"></div><div><label for="zv">Von</label><input id="zv" type="time" value="08:00"></div><div><label for="zb">Bis</label><input id="zb" type="time" value="16:00"></div><div><label for="zp">Pause (Minuten)</label><input id="zp" type="number" min="0" value="30"></div><div><label for="zn">Notiz</label><input id="zn" maxlength="200"></div></div>
+ <button class="p" onclick="lbZeitAdd()">Eintragen</button>`:'<p class="mut">Noch keine Fahrlehrer-Konten.</p>'}</div>
+ <div class="card"><div class="row" style="justify-content:flex-start;gap:12px;flex-wrap:wrap"><div><label for="zmon">Monat</label><input id="zmon" type="month" value="${esc(mon)}" onchange="LB.zmon=this.value;render()"></div></div>
+ ${Object.keys(proM).length?`<p style="margin:10px 0">${Object.keys(proM).map(id=>{const u=getP(id);return `<span class="tag">${esc(u?nm(u):"?")}: ${lbStd(proM[id])}</span>`}).join(" ")}</p>`:""}
+ ${rows.length?lbTb(`<tr><th>Datum</th><th>Fahrlehrer</th><th>Zeit</th><th>Pause</th><th>Dauer</th><th></th></tr>${rows.map(x=>{const u=getP(x.mitarbeiter_id);return `<tr><td>${dDE(x.datum)}</td><td>${u?esc(nm(u)):"–"}</td><td>${esc(String(x.von).slice(0,5))}–${esc(String(x.bis).slice(0,5))}</td><td>${x.pause_min} Min.</td><td>${lbStd(dauer(x))}</td><td><button class="s" onclick="lbDel('lab_zeiten','${x.id}')">×</button></td></tr>`}).join("")}`)+`<button class="s" style="margin-top:10px" onclick="lbZeitCsv('${esc(mon)}')">Monat als CSV</button>`:'<p class="mut">Keine Einträge in diesem Monat.</p>'}</div>`}
+async function lbZeitAdd(){const p=parseInt(lbV("zp"),10)||0;if(!LB.zm||!lbV("zd")||lbMin(lbV("zb")||"0:0")<=lbMin(lbV("zv")||"0:0")){LB.fehler="Bitte Fahrlehrer, Datum und eine gültige Zeit (Ende nach Beginn) angeben.";return render()}
+ await lbIns("lab_zeiten",{mitarbeiter_id:LB.zm,datum:lbV("zd"),von:lbV("zv"),bis:lbV("zb"),pause_min:p,notiz:lbV("zn")||null})}
+function lbZeitCsv(mon){const rows=LB.zeit.filter(x=>String(x.datum).slice(0,7)===mon).sort((a,b)=>String(a.datum).localeCompare(String(b.datum)));
+ lbCsv("arbeitszeit_"+mon+".csv",[["Datum","Fahrlehrer","Von","Bis","Pause (Min.)","Stunden","Notiz"],...rows.map(x=>{const u=getP(x.mitarbeiter_id),d=Math.max(0,lbMin(x.bis)-lbMin(x.von)-x.pause_min);return [x.datum,u?nm(u):"",String(x.von).slice(0,5),String(x.bis).slice(0,5),x.pause_min,(d/60).toFixed(2).replace(".",","),x.notiz||""]})])}
+
+/* Pruefungsreife-Testfahrt */
+function lbTfV(){const rows=LB.tf.filter(x=>x.schueler_id===lbS).sort((a,b)=>String(b.datum).localeCompare(String(a.datum)));
+ return lbF26()+`<div class="card"><h2>Prüfungsreife-Testfahrt</h2><p class="mut" style="margin-top:0">Nach dem beschlossenen Reformgesetz soll vor der Prüfung eine Testfahrt wie in der Prüfung stattfinden und dokumentiert werden. Die Verordnung ist noch nicht verkündet. Die Felder bitte nach der Veröffentlichung mit den Vorgaben abgleichen.</p>${lbSchSel()}
+ ${lbS?`<div class="grid"><div><label for="td">Datum</label><input id="td" type="date" value="${heute()}"></div><div><label for="tl">Fahrlehrer</label><input id="tl" maxlength="60" value="${esc(me.rolle==="mitarbeiter"?nm(me):"")}"></div><div><label for="te">Ergebnis</label><select id="te"><option value="bereit">Bereit für die Prüfung</option><option value="noch nicht bereit">Noch nicht bereit</option></select></div><div><label for="tn">Notiz</label><input id="tn" maxlength="500"></div></div><button class="p" onclick="lbTfAdd()">Dokumentieren</button>`:""}</div>
+ ${lbS?`<div class="card">${rows.length?lbTb(rows.map(x=>`<tr><td>${dDE(x.datum)}</td><td>${x.ergebnis==="bereit"?'<span class="tag ok">bereit</span>':'<span class="tag rot">noch nicht bereit</span>'} ${x.fahrlehrer?"· "+esc(x.fahrlehrer):""}${x.notiz?`<br><span class="mut">${esc(x.notiz)}</span>`:""}</td><td style="white-space:nowrap"><button class="s" onclick="lbTfDruck('${x.id}')">Protokoll</button> <button class="s" onclick="lbDel('lab_testfahrten','${x.id}')">×</button></td></tr>`).join("")):'<p class="mut">Noch keine Testfahrten.</p>'}</div>`:""}`}
+async function lbTfAdd(){if(!lbS)return;await lbIns("lab_testfahrten",{schueler_id:lbS,datum:lbV("td")||heute(),fahrlehrer:lbV("tl")||null,ergebnis:lbV("te"),notiz:lbV("tn")||null})}
+function lbTfDruck(id){const x=LB.tf.find(t=>t.id===id);if(!x)return;const u=getP(x.schueler_id);
+ lbFenster(`${lbKopf()}<h1>Protokoll Prüfungsreife-Testfahrt</h1><table><tr><td>Fahrschüler</td><td>${u?esc(nm(u)):""}</td></tr><tr><td>Geburtsdatum</td><td>${u&&u.geb?dDE(u.geb):""}</td></tr><tr><td>Datum</td><td>${dDE(x.datum)}</td></tr><tr><td>Fahrlehrer</td><td>${esc(x.fahrlehrer||"")}</td></tr><tr><td>Ergebnis</td><td><b>${esc(x.ergebnis)}</b></td></tr><tr><td>Notiz</td><td>${esc(x.notiz||"")}</td></tr></table><p style="margin-top:50px">Unterschrift Fahrlehrer: ______________________</p><p style="color:#555;font-size:.85rem">Testbeleg aus dem Labor. Inhalt vor dem Echtbetrieb mit der endgültigen Verordnung abgleichen.</p>`,"Testfahrt")}
+
+/* E-Rechnung (XRechnung, UBL) und Eingang */
+const xe=s=>String(s==null?"":s).replace(/[<>&"']/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;","'":"&apos;"}[c]));
+const f2=n=>(Math.round(Number(n)*100)/100).toFixed(2);
+function lbErechPruef(r,e){const S=LB.set,m=[],satz=parseFloat(String(S.ust_satz).replace(",","."))||0,kat=(S.ust_kat||"").toUpperCase();
+ if(!e)return ["Bitte zuerst die Empfängerdaten speichern."];
+ if(!e.name)m.push("Name des Empfängers");if(!e.strasse||!e.plz||!e.ort)m.push("Straße, PLZ und Ort des Empfängers");if(!e.mail)m.push("E-Mail des Empfängers");
+ if(e.art==="behoerde"&&!e.leitweg_id)m.push("Leitweg-ID der Behörde");
+ if(!S.iban)m.push("IBAN (Einstellungen)");if(!RECHT.ustid)m.push("USt-IdNr. des Unternehmens");
+ if(!["S","E","Z","O","AE"].includes(kat))m.push("Steuerkategorie (Einstellungen)");
+ else if(kat==="S"&&!(satz>0))m.push("Steuersatz größer 0 bei Kategorie S");
+ else if(kat!=="S"&&satz!==0)m.push("Steuersatz 0 bei dieser Kategorie");
+ if((kat==="E"||kat==="O")&&!S.ust_grund)m.push("Grund der Steuerbefreiung (Einstellungen)");
+ if(!lbRPos(r.id).length)m.push("Rechnungspositionen");return m}
+function lbXml(r,e){const S=LB.set,satz=parseFloat(String(S.ust_satz).replace(",","."))||0,kat=S.ust_kat.toUpperCase(),pos=lbRPos(r.id),net=x=>satz>0?Math.round(Number(x)/(1+satz/100)*100)/100:Number(x);
+ const lines=pos.map((x,i)=>({i:i+1,t:x.text,n:net(x.betrag)})),sumN=Math.round(lines.reduce((s,l)=>s+l.n,0)*100)/100,brutto=Number(r.summe),st=Math.round((brutto-sumN)*100)/100;
+ const am=RECHT.ort.match(/^(\d{5})\s+([^,]+)/)||[],cur=' currencyID="EUR"',ust=String(RECHT.ustid).replace(/\s/g,"");
+ const cat=`<cac:TaxCategory><cbc:ID>${xe(kat)}</cbc:ID><cbc:Percent>${f2(satz)}</cbc:Percent>`;
+ return `<?xml version="1.0" encoding="UTF-8"?>
+<ubl:Invoice xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID>
+<cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
+<cbc:ID>${xe(r.nummer)}</cbc:ID><cbc:IssueDate>${xe(r.datum)}</cbc:IssueDate><cbc:DueDate>${xe(r.faellig)}</cbc:DueDate><cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+<cbc:BuyerReference>${xe(e.leitweg_id||r.nummer)}</cbc:BuyerReference>
+<cac:AccountingSupplierParty><cac:Party><cbc:EndpointID schemeID="EM">${xe(RECHT.mail)}</cbc:EndpointID><cac:PartyName><cbc:Name>${xe(RECHT.name)}</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>${xe(RECHT.strasse)}</cbc:StreetName><cbc:CityName>${xe(am[2]||"")}</cbc:CityName><cbc:PostalZone>${xe(am[1]||"")}</cbc:PostalZone><cac:Country><cbc:IdentificationCode>DE</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyTaxScheme><cbc:CompanyID>${xe(ust)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme><cac:PartyLegalEntity><cbc:RegistrationName>${xe(RECHT.name)}</cbc:RegistrationName></cac:PartyLegalEntity><cac:Contact><cbc:Name>${xe(RECHT.inhaber)}</cbc:Name><cbc:Telephone>${xe(RECHT.tel)}</cbc:Telephone><cbc:ElectronicMail>${xe(RECHT.mail)}</cbc:ElectronicMail></cac:Contact></cac:Party></cac:AccountingSupplierParty>
+<cac:AccountingCustomerParty><cac:Party><cbc:EndpointID schemeID="EM">${xe(e.mail)}</cbc:EndpointID><cac:PartyName><cbc:Name>${xe(e.name)}</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>${xe(e.strasse)}</cbc:StreetName><cbc:CityName>${xe(e.ort)}</cbc:CityName><cbc:PostalZone>${xe(e.plz)}</cbc:PostalZone><cac:Country><cbc:IdentificationCode>DE</cbc:IdentificationCode></cac:Country></cac:PostalAddress>${e.ust_id?`<cac:PartyTaxScheme><cbc:CompanyID>${xe(e.ust_id.replace(/\s/g,""))}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>`:""}<cac:PartyLegalEntity><cbc:RegistrationName>${xe(e.name)}</cbc:RegistrationName></cac:PartyLegalEntity></cac:Party></cac:AccountingCustomerParty>
+<cac:PaymentMeans><cbc:PaymentMeansCode>58</cbc:PaymentMeansCode><cac:PayeeFinancialAccount><cbc:ID>${xe(S.iban.replace(/\s/g,""))}</cbc:ID></cac:PayeeFinancialAccount></cac:PaymentMeans>
+<cac:PaymentTerms><cbc:Note>Zahlbar bis ${xe(dDE(r.faellig))}</cbc:Note></cac:PaymentTerms>
+<cac:TaxTotal><cbc:TaxAmount${cur}>${f2(st)}</cbc:TaxAmount><cac:TaxSubtotal><cbc:TaxableAmount${cur}>${f2(sumN)}</cbc:TaxableAmount><cbc:TaxAmount${cur}>${f2(st)}</cbc:TaxAmount>${cat}${kat==="E"||kat==="O"?`<cbc:TaxExemptionReason>${xe(S.ust_grund)}</cbc:TaxExemptionReason>`:""}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>
+<cac:LegalMonetaryTotal><cbc:LineExtensionAmount${cur}>${f2(sumN)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount${cur}>${f2(sumN)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount${cur}>${f2(brutto)}</cbc:TaxInclusiveAmount><cbc:PayableAmount${cur}>${f2(brutto)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
+${lines.map(l=>`<cac:InvoiceLine><cbc:ID>${l.i}</cbc:ID><cbc:InvoicedQuantity unitCode="C62">1</cbc:InvoicedQuantity><cbc:LineExtensionAmount${cur}>${f2(l.n)}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${xe(l.t)}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>${xe(kat)}</cbc:ID><cbc:Percent>${f2(satz)}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount${cur}>${f2(l.n)}</cbc:PriceAmount></cac:Price></cac:InvoiceLine>`).join("\n")}
+</ubl:Invoice>`}
+function lbErech(){const l=LB.rech.filter(r=>r.status!=="storniert"),r=l.find(x=>x.id===LB.erSel)||null,e=r?LB.er.find(x=>x.rechnung_id===r.id)||{art:"firma"}:null;
+ return lbF26()+`<div class="card"><h2>E-Rechnung</h2><p class="mut" style="margin-top:0">Für Rechnungen an Firmen und Behörden. Fahrschüler als Privatpersonen brauchen keine E-Rechnung. Das Portal erzeugt eine XRechnung (XML, Syntax UBL). Die Datei sollte vor dem ersten Einsatz mit dem Prüfprogramm der KoSIT oder deinem Rechnungsprogramm-Anbieter geprüft werden. Steuerkategorie und Steuersatz stellst du unter „Einstellungen“ ein, bitte mit dem Steuerberater abstimmen.</p>
+ ${l.length?`<label for="er">Rechnung</label><select id="er" onchange="LB.erSel=this.value;render()"><option value="">bitte wählen</option>${l.map(x=>`<option value="${x.id}" ${x.id===LB.erSel?"selected":""}>${esc(x.nummer)} · ${esc(lbRName(x))} · ${eur(x.summe)}</option>`).join("")}</select>`:'<p class="mut">Noch keine Rechnungen.</p>'}
+ ${r?`<div class="grid"><div><label for="ea">Empfänger ist</label><select id="ea"><option value="firma" ${e.art==="firma"?"selected":""}>Firma</option><option value="behoerde" ${e.art==="behoerde"?"selected":""}>Behörde</option></select></div>
+ <div><label for="en">Name</label><input id="en" maxlength="120" value="${esc(e.name||"")}"></div><div><label for="es">Straße und Hausnummer</label><input id="es" maxlength="120" value="${esc(e.strasse||"")}"></div><div><label for="ep">PLZ</label><input id="ep" maxlength="10" value="${esc(e.plz||"")}"></div><div><label for="eo">Ort</label><input id="eo" maxlength="80" value="${esc(e.ort||"")}"></div>
+ <div><label for="eu">USt-IdNr. (falls vorhanden)</label><input id="eu" maxlength="20" value="${esc(e.ust_id||"")}"></div><div><label for="el">Leitweg-ID (bei Behörden Pflicht)</label><input id="el" maxlength="60" value="${esc(e.leitweg_id||"")}"></div><div><label for="em">E-Mail des Empfängers</label><input id="em" type="email" maxlength="120" value="${esc(e.mail||"")}"></div></div>
+ <button class="p" onclick="lbErSave()">Empfängerdaten speichern</button> <button class="s" onclick="lbXmlDown()">XRechnung herunterladen</button>`:""}</div>
+ <div class="card"><h3 style="margin-top:0">Eingang: erhaltene E-Rechnungen</h3><p class="mut" style="margin-top:0;font-size:.9rem">XML-Datei einer erhaltenen E-Rechnung (XRechnung oder ZUGFeRD-XML) hier ablegen. Sie wird unverändert gespeichert. Für ZUGFeRD-PDFs bitte die enthaltene XML-Datei auswählen.</p>
+ <input type="file" id="ef" accept=".xml" onchange="lbEingang(this)">
+ ${LB.eing.length?lbTb(`<tr><th>Datum</th><th>Absender</th><th>Nummer</th><th style="text-align:right">Betrag</th><th></th></tr>${LB.eing.map(x=>`<tr><td>${dDE(x.datum)}</td><td>${esc(x.absender||"")}</td><td>${esc(x.nummer||"")}</td><td style="text-align:right">${x.betrag!=null?eur(x.betrag):""}</td><td style="white-space:nowrap"><button class="s" onclick="lbEingXml('${x.id}')">XML</button> <button class="s" onclick="lbDel('lab_eingang','${x.id}')">×</button></td></tr>`).join("")}`):""}</div>`}
+async function lbErSave(){if(!LB.erSel)return false;const o={rechnung_id:LB.erSel,art:lbV("ea"),name:lbV("en"),strasse:lbV("es"),plz:lbV("ep"),ort:lbV("eo"),ust_id:lbV("eu")||null,leitweg_id:lbV("el")||null,mail:lbV("em")};
+ const {error}=await sb.from("lab_erechnung").upsert(o,{onConflict:"rechnung_id"});if(error){LB.fehler=msg(error);render();return false}hinweis="Empfängerdaten gespeichert.";await lbLaden();return true}
+async function lbXmlDown(){const r=LB.rech.find(x=>x.id===LB.erSel);if(!r)return;if(!await lbErSave())return;const e=LB.er.find(x=>x.rechnung_id===r.id),m=lbErechPruef(r,e);
+ if(m.length){LB.fehler="Für die XRechnung fehlt noch: "+m.join(", ")+".";return render()}lbDown(r.nummer+"_xrechnung.xml",lbXml(r,e),"application/xml")}
+async function lbEingang(inp){const f=inp.files&&inp.files[0];if(!f)return;const t=await f.text(),d=new DOMParser().parseFromString(t,"application/xml");
+ if(d.getElementsByTagName("parsererror").length){LB.fehler="Die Datei ist kein gültiges XML.";return render()}
+ const g=n=>{const x=d.getElementsByTagNameNS("*",n)[0];return x?x.textContent.trim():""},cii=d.getElementsByTagNameNS("*","ExchangedDocument")[0];
+ let nummer,absender,betrag,datum;if(cii){const i=cii.getElementsByTagNameNS("*","ID")[0];nummer=i?i.textContent.trim():"";const sl=d.getElementsByTagNameNS("*","SellerTradeParty")[0],n=sl&&sl.getElementsByTagNameNS("*","Name")[0];absender=n?n.textContent.trim():"";betrag=parseFloat(g("DuePayableAmount"));const ds=cii.getElementsByTagNameNS("*","DateTimeString")[0],s=ds?ds.textContent.trim():"";datum=/^\d{8}$/.test(s)?s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6):""}
+ else{nummer=g("ID");absender=g("RegistrationName")||g("Name");betrag=parseFloat(g("PayableAmount"));datum=g("IssueDate")}
+ await lbIns("lab_eingang",{datum:/^\d{4}-\d{2}-\d{2}$/.test(datum)?datum:heute(),absender:absender||null,nummer:nummer||null,betrag:isNaN(betrag)?null:betrag,xml:t})}
+function lbEingXml(id){const x=LB.eing.find(e=>e.id===id);if(x)lbDown((x.nummer||"eingang")+".xml",x.xml||"","application/xml")}
+function lbPreisDruck(){const l=LB.preise.filter(p=>p.aktiv);lbFenster(`${lbKopf()}<h1>Preisverzeichnis</h1><table><tr><th>Leistung</th><th>Einheit</th><th class="r">Preis</th></tr>${l.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.einheit)}</td><td class="r">${eur(p.preis)}</td></tr>`).join("")}</table><p style="color:#555;font-size:.85rem">Stand ${dDE(heute())}. Auch geeignet als Grundlage für die Meldung an das geplante Transparenzportal.</p>`,"Preisverzeichnis")}
 
 function navTo(k){tab=k;selS=null;selMS=null;editS=false;err="";ok="";kok="";kerr="";zerr="";hinweis="";neu=null;if(k==="chat")chatOeffnen();else render()}
 
